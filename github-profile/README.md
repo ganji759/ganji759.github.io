@@ -10,7 +10,7 @@
 
 ---
 
-I'm an **AI/ML Engineer Intern at [NEOTEX.ai](https://neotex.ai)** (Brussels, remote), where I ship OpenAI/Gemini-powered features to production — from optimizing serving latency for the Halisi Livestock mobile app to building diffusion-based synthetic-data and vision-language pipelines. I'm also a **PyTorch Ambassador** with the Linux Foundation, organizing deep-learning events across Sub-Saharan Africa and contributing to the PyTorch/ExecuTorch open-source ecosystem.
+I'm an **AI/ML Engineer Intern at NEOTEX.ai** (Brussels, remote), where I ship OpenAI/Gemini-powered features to production — from optimizing serving latency for the Halisi Livestock mobile app to building diffusion-based synthetic-data and vision-language pipelines. I'm also a **PyTorch Ambassador** with the Linux Foundation, organizing deep-learning events across Sub-Saharan Africa and contributing to the PyTorch/ExecuTorch open-source ecosystem.
 
 My background is in **mechanical engineering** (BSc, Distinction) — that foundation still shows up in how I approach systems, physics, and hardware-aware ML. Today my work centers on **multi-agent LLM systems, computer vision, geospatial ML, and physics-informed neural networks**, with published research bridging the two worlds.
 

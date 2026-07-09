@@ -9,7 +9,7 @@ const footerLinks = [
 ];
 ---
 
-<section class="footer-panel container">
+<footer class="footer-panel container">
 	<div class="footer-row">
 		<div class="footer-meta">
 			<p class="footer-copyright">&copy; {year} Pacifique Mugisho</p>
@@ -33,7 +33,7 @@ const footerLinks = [
 			}
 		</ul>
 	</div>
-</section>
+</footer>
 
 <style>
 	.footer-panel {
@@ -73,6 +73,11 @@ const footerLinks = [
 	.footer-link:hover,
 	.footer-link:focus-visible {
 		color: var(--color-accent);
+	}
+
+	.footer-link:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
 	}
 
 	@media (max-width: 640px) {

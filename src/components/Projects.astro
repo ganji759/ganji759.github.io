@@ -25,6 +25,15 @@ const standardProjects = projects.filter((project) => !project.featured);
 	</div>
 </section>
 
+<noscript>
+	<style>
+		#projects [data-animate] {
+			opacity: 1 !important;
+			transform: none !important;
+		}
+	</style>
+</noscript>
+
 <script>
 	const animatedEls = document.querySelectorAll('#projects [data-animate]');
 	const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -15,7 +15,7 @@ const navItems = ['About', 'Experience', 'Projects', 'Research', 'Community', 'C
 
 // SEO / social preview
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
-const socialImageURL = new URL('/favicon.svg', Astro.site);
+const socialImageURL = new URL('/social-card.png', Astro.site);
 ---
 
 <html lang="en" data-theme="dark">
@@ -51,10 +51,12 @@ const socialImageURL = new URL('/favicon.svg', Astro.site);
 		<meta property="og:description" content={description} />
 		<meta property="og:url" content={canonicalURL} />
 		<meta property="og:image" content={socialImageURL} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
 		<meta property="og:locale" content="en_US" />
 
 		<!-- Twitter card -->
-		<meta name="twitter:card" content="summary" />
+		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:site" content="@pacymugisho" />
 		<meta name="twitter:creator" content="@pacymugisho" />
 		<meta name="twitter:title" content={title} />
@@ -122,6 +124,47 @@ const socialImageURL = new URL('/favicon.svg', Astro.site);
 			});
 		</script>
 
+		<script>
+			// Scroll-spy: highlight the nav link for whichever section is currently in view.
+			const navLinks = Array.from(
+				document.querySelectorAll<HTMLAnchorElement>('.nav-link')
+			);
+
+			const sections = navLinks
+				.map((link) => {
+					const id = link.getAttribute('href')?.replace('#', '');
+					return id ? document.getElementById(id) : null;
+				})
+				.filter((section): section is HTMLElement => Boolean(section));
+
+			function setActive(id: string) {
+				navLinks.forEach((link) => {
+					const isActive = link.getAttribute('href') === `#${id}`;
+					link.classList.toggle('is-active', isActive);
+					if (isActive) {
+						link.setAttribute('aria-current', 'true');
+					} else {
+						link.removeAttribute('aria-current');
+					}
+				});
+			}
+
+			if ('IntersectionObserver' in window && sections.length) {
+				const observer = new IntersectionObserver(
+					(entries) => {
+						entries.forEach((entry) => {
+							if (entry.isIntersecting) {
+								setActive(entry.target.id);
+							}
+						});
+					},
+					{ rootMargin: '-40% 0px -55% 0px', threshold: 0 }
+				);
+
+				sections.forEach((section) => observer.observe(section));
+			}
+		</script>
+
 		<style>
 			.site-header {
 				position: sticky;
@@ -164,8 +207,15 @@ const socialImageURL = new URL('/favicon.svg', Astro.site);
 			}
 
 			.nav-link:hover,
-			.nav-link:focus-visible {
+			.nav-link:focus-visible,
+			.nav-link.is-active {
 				color: var(--color-accent);
+				border-bottom-color: var(--color-accent);
+			}
+
+			.nav-link:focus-visible {
+				outline: 2px solid var(--color-accent);
+				outline-offset: 2px;
 			}
 
 			.theme-toggle {

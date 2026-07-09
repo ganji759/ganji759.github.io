@@ -50,7 +50,7 @@
   --color-text-muted: #5c666f;
   --color-accent: #b46520;
   --color-accent-small: #b46520;
-  --color-accent-alt: #4e7a5d;
+  --color-accent-alt: #46704f; /* darkened from #4e7a5d for AA contrast on --color-background */
 }
 
 /* Respect system preference when no explicit theme has been chosen yet. */
@@ -64,7 +64,7 @@
     --color-text-muted: #5c666f;
     --color-accent: #b46520;
     --color-accent-small: #b46520;
-    --color-accent-alt: #4e7a5d;
+    --color-accent-alt: #46704f;
   }
 }
 
@@ -81,6 +81,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  scroll-padding-top: var(--nav-height);
 }
 
 body,
