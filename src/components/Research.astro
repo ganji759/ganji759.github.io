@@ -1,7 +1,190 @@
 ---
-// TODO: implement Research section content.
+// Research: peer-reviewed thermoacoustic refrigerator + Physics-Informed ML in
+// Thermoacoustics, presented as a research narrative (citation-style, not project cards).
+// No repo link on the PINNs entry — the working code is private (see RESEARCH_DOSSIER.md).
 ---
 
-<section class="research-section section container">
-	<!-- TODO: Research content goes here -->
+<section id="research" class="research-section section container">
+	<p class="mono eyebrow fade-up">05 / RESEARCH</p>
+	<h2 class="fade-up">Research</h2>
+	<p class="research-intro fade-up">
+		Before I wrote production code, I repaired the machines other engineers only simulate.
+		Both entries below trace back to that background — one is a physical cooling cycle I
+		helped design and validate, the other is its computational counterpart, modeled in
+		PyTorch.
+	</p>
+
+	<div class="citations">
+		<article class="citation fade-up">
+			<h3 class="citation-title">
+				Development of a Thermoacoustically-Driven Thermoacoustic Refrigerator
+			</h3>
+			<p class="mono citation-meta">
+				<span>2025</span>
+				<span class="dot" aria-hidden="true">·</span>
+				<span>PEER-REVIEWED</span>
+				<span class="dot" aria-hidden="true">·</span>
+				<span class="metric">70% CARNOT EFFICIENCY</span>
+			</p>
+			<p class="citation-abstract">
+				A waste-heat-driven refrigeration cycle running on zero-GWP working gases in place
+				of standard refrigerants — no compressor, no ozone-depleting gas. I validated the
+				design through computational modeling ahead of publication, reaching 70% of the
+				cycle's theoretical Carnot efficiency.
+			</p>
+		</article>
+
+		<div class="citation-link fade-up" aria-hidden="true">
+			<span class="mono">↳ extends into</span>
+		</div>
+
+		<article class="citation fade-up">
+			<h3 class="citation-title">Physics-Informed ML in Thermoacoustics</h3>
+			<p class="mono citation-meta">
+				<span>PINNS</span>
+				<span class="dot" aria-hidden="true">·</span>
+				<span>PYTORCH</span>
+				<span class="dot" aria-hidden="true">·</span>
+				<span>CONSERVATION-LAW LOSS</span>
+			</p>
+			<p class="citation-abstract">
+				A physics-informed neural network modeling the same thermoacoustic wave dynamics,
+				with conservation-law constraints folded into the loss function rather than
+				learned purely from data. That cuts how much experimental data the model needs to
+				converge — useful in a field where every data point comes off a physical rig, not
+				a database.
+			</p>
+			<p class="mono citation-badge">CODE PRIVATE — DETAILS ON REQUEST</p>
+		</article>
+	</div>
 </section>
+
+<noscript>
+	<style>
+		.fade-up {
+			opacity: 1 !important;
+			transform: none !important;
+		}
+	</style>
+</noscript>
+
+<style>
+	.research-section {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.eyebrow {
+		margin-bottom: var(--space-2);
+		font-size: 0.75rem;
+	}
+
+	.research-intro {
+		margin-top: var(--space-2);
+		max-width: 62ch;
+		color: var(--color-text);
+	}
+
+	.citations {
+		display: flex;
+		flex-direction: column;
+		margin-top: var(--space-5);
+	}
+
+	.citation {
+		border-left: 2px solid var(--color-border);
+		padding-left: var(--space-3);
+		padding-block: var(--space-1) var(--space-2);
+	}
+
+	.citation-title {
+		font-family: var(--font-heading);
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		font-size: 1.2rem;
+		line-height: 1.3;
+		margin-bottom: var(--space-2);
+		max-width: 48ch;
+	}
+
+	.citation-meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1);
+		font-size: 0.78rem;
+		margin-bottom: var(--space-2);
+	}
+
+	.citation-meta .dot {
+		color: var(--color-text-muted);
+	}
+
+	.citation-meta .metric {
+		color: var(--color-accent-small);
+		font-weight: 500;
+	}
+
+	.citation-abstract {
+		color: var(--color-text);
+		max-width: 66ch;
+	}
+
+	.citation-badge {
+		display: inline-block;
+		margin-top: var(--space-2);
+		padding: 4px var(--space-2);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius);
+		font-size: 0.72rem;
+		background-color: var(--color-surface);
+	}
+
+	.citation-link {
+		border-left: 2px solid var(--color-border);
+		padding-left: var(--space-3);
+		padding-block: var(--space-1);
+	}
+
+	.citation-link .mono {
+		font-size: 0.72rem;
+	}
+
+	@media (max-width: 640px) {
+		.citation,
+		.citation-link {
+			padding-left: var(--space-2);
+		}
+	}
+
+	/* Scroll-triggered fade-up (12px, 300ms, once). Respects prefers-reduced-motion via
+	   the global universal transition-duration override in global.css. */
+	.fade-up {
+		opacity: 0;
+		transform: translateY(12px);
+		transition:
+			opacity var(--transition-base),
+			transform var(--transition-base);
+	}
+
+	.fade-up.is-visible {
+		opacity: 1;
+		transform: translateY(0);
+	}
+</style>
+
+<script>
+	const observer = new IntersectionObserver(
+		(entries) => {
+			for (const entry of entries) {
+				if (entry.isIntersecting) {
+					entry.target.classList.add('is-visible');
+					observer.unobserve(entry.target);
+				}
+			}
+		},
+		{ threshold: 0.15, rootMargin: '0px 0px -40px 0px' }
+	);
+
+	document.querySelectorAll('.fade-up').forEach((el) => observer.observe(el));
+</script>

@@ -1,7 +1,187 @@
 ---
-// TODO: implement Contact section content.
+const email = 'pacymugisho@gmail.com';
+
+const contactLinks = [
+	{ label: 'GitHub', href: 'https://github.com/ganji759' },
+	{ label: 'LinkedIn', href: 'https://www.linkedin.com/in/pacifique-mugisho-a487801b7' },
+	{ label: 'X / Twitter', href: 'https://twitter.com/pacymugisho' },
+];
 ---
 
-<section class="contact-section section container">
-	<!-- TODO: Contact content goes here -->
+<section id="contact" class="contact-section section container">
+	<p class="mono eyebrow fade-up">07 / Contact</p>
+
+	<div class="contact-grid">
+		<div class="contact-primary fade-up">
+			<h2>Open to AI/ML engineering roles.</h2>
+			<p>
+				I'm looking for AI/ML engineering roles — production LLM systems, computer vision, or
+				applied research on geospatial and physics-informed models. Recent work: cut a
+				multi-agent pipeline from 13 LLM calls to 1, and built a flood-detection model that
+				holds 95%+ accuracy on satellite imagery. Mechanical engineering came first — I've
+				repaired the machines other people only simulate, and that same instinct for how
+				systems fail carries into the code I write now. Based in Kampala, Uganda (EAT) — open
+				to remote roles.
+			</p>
+
+			<div class="contact-cta">
+				<a class="btn-primary mono" href={`mailto:${email}`}>Send an email</a>
+				<span class="contact-email">{email}</span>
+			</div>
+		</div>
+
+		<div class="contact-links-col fade-up">
+			<p class="mono meta-label">Elsewhere</p>
+			<ul role="list" class="contact-links">
+				{
+					contactLinks.map((link) => (
+						<li>
+							<a class="mono contact-link" href={link.href} target="_blank" rel="noopener noreferrer">
+								{link.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+	</div>
 </section>
+
+<noscript>
+	<style>
+		.contact-section .fade-up {
+			opacity: 1 !important;
+			transform: none !important;
+		}
+	</style>
+</noscript>
+
+<style>
+	.eyebrow {
+		margin-block-end: var(--space-3);
+	}
+
+	.contact-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+		gap: var(--space-6);
+		align-items: start;
+	}
+
+	.contact-primary h2 {
+		margin-block-end: var(--space-3);
+		max-width: 18ch;
+	}
+
+	.contact-primary p {
+		color: var(--color-text-muted);
+	}
+
+	.contact-cta {
+		margin-block-start: var(--space-4);
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3);
+	}
+
+	.btn-primary {
+		display: inline-flex;
+		align-items: center;
+		border: 1px solid var(--color-accent);
+		border-radius: var(--radius);
+		padding: 12px 22px;
+		font-size: 0.8rem;
+		color: var(--color-accent);
+		background-color: transparent;
+		transition:
+			background-color var(--transition-fast),
+			color var(--transition-fast);
+	}
+
+	.btn-primary:hover,
+	.btn-primary:focus-visible {
+		background-color: var(--color-accent);
+		color: var(--color-background);
+	}
+
+	.contact-email {
+		font-family: var(--font-mono);
+		font-size: 0.85rem;
+		color: var(--color-text-muted);
+	}
+
+	.meta-label {
+		margin-block-end: var(--space-2);
+	}
+
+	.contact-links {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+	}
+
+	.contact-link {
+		display: inline-block;
+		border-bottom: 1px solid transparent;
+		padding-block-end: 2px;
+		transition:
+			color var(--transition-fast),
+			border-color var(--transition-fast);
+	}
+
+	.contact-link:hover,
+	.contact-link:focus-visible {
+		color: var(--color-accent);
+		border-color: var(--color-accent);
+	}
+
+	@media (max-width: 640px) {
+		.contact-grid {
+			grid-template-columns: 1fr;
+			gap: var(--space-4);
+		}
+
+		.contact-links-col {
+			border-top: 1px solid var(--color-border);
+			padding-block-start: var(--space-3);
+		}
+	}
+
+	/* Scroll-triggered fade-up (12px, 300ms, once). prefers-reduced-motion is handled
+	   globally in global.css by zeroing transition durations. */
+	.fade-up {
+		opacity: 0;
+		transform: translateY(12px);
+		transition:
+			opacity var(--transition-base),
+			transform var(--transition-base);
+	}
+
+	.fade-up.is-visible {
+		opacity: 1;
+		transform: translateY(0);
+	}
+</style>
+
+<script>
+	const items = document.querySelectorAll('.contact-section .fade-up');
+
+	if ('IntersectionObserver' in window) {
+		const observer = new IntersectionObserver(
+			(entries) => {
+				entries.forEach((entry) => {
+					if (entry.isIntersecting) {
+						entry.target.classList.add('is-visible');
+						observer.unobserve(entry.target);
+					}
+				});
+			},
+			{ threshold: 0.15 }
+		);
+
+		items.forEach((item) => observer.observe(item));
+	} else {
+		items.forEach((item) => item.classList.add('is-visible'));
+	}
+</script>

@@ -1,7 +1,311 @@
 ---
-// TODO: implement Hero section content.
+const facts = [
+	{
+		label: 'GITHUB',
+		value: 'ganji759',
+		href: 'https://github.com/ganji759',
+		external: true,
+	},
+	{
+		label: 'LINKEDIN',
+		value: 'pacifique-mugisho',
+		href: 'https://www.linkedin.com/in/pacifique-mugisho-a487801b7',
+		external: true,
+	},
+	{
+		label: 'EMAIL',
+		value: 'pacymugisho@gmail.com',
+		href: 'mailto:pacymugisho@gmail.com',
+		external: false,
+	},
+];
 ---
 
-<section class="hero-section section container">
-	<!-- TODO: Hero content goes here -->
+<section id="hero" class="hero-section">
+	<div class="hero-grid" aria-hidden="true">
+		<svg
+			width="100%"
+			height="100%"
+			viewBox="0 0 1200 800"
+			preserveAspectRatio="xMidYMid slice"
+			focusable="false"
+		>
+			<defs>
+				<pattern id="hero-graticule" width="48" height="48" patternUnits="userSpaceOnUse">
+					<path
+						d="M 48 0 L 0 0 0 48"
+						fill="none"
+						stroke="var(--color-border)"
+						stroke-width="1"
+					></path>
+				</pattern>
+			</defs>
+			<rect width="1200" height="800" fill="url(#hero-graticule)"></rect>
+			<path
+				d="M-20,160 C260,110 480,240 760,190 C960,155 1080,210 1220,175"
+				fill="none"
+				stroke="var(--color-border)"
+				stroke-width="1"
+			></path>
+			<path
+				d="M-20,410 C240,360 520,470 800,405 C1000,358 1120,410 1220,385"
+				fill="none"
+				stroke="var(--color-border)"
+				stroke-width="1"
+			></path>
+			<path
+				d="M-20,630 C300,585 560,675 850,605 C1010,565 1110,595 1220,585"
+				fill="none"
+				stroke="var(--color-border)"
+				stroke-width="1"
+			></path>
+		</svg>
+	</div>
+
+	<div class="container hero-inner">
+		<p class="mono hero-eyebrow">
+			PACIFIQUE MUGISHO &middot; AI/ML ENGINEER &middot; PYTORCH AMBASSADOR &middot; KAMPALA, UG
+		</p>
+
+		<h1 class="hero-headline">Machine learning, grounded in the physical world.</h1>
+
+		<p class="hero-subhead">
+			I build production ML systems where models meet real terrain — multi-agent LLM
+			applications, satellite and geospatial pipelines, on-device computer vision, and
+			physics-informed neural networks. I trained as a mechanical engineer; I organize the deep
+			learning community across Sub-Saharan Africa as a PyTorch Ambassador and IndabaX DRC
+			organizer.
+		</p>
+
+		<div class="hero-cta">
+			<a class="btn btn-primary" href="#projects">View projects</a>
+			<a class="btn btn-secondary" href="#contact">Get in touch</a>
+		</div>
+
+		<ul role="list" class="hero-facts">
+			{
+				facts.map((fact) => (
+					<li class="hero-fact">
+						<span class="mono hero-fact-label">{fact.label}</span>
+						<a
+							class="hero-fact-value"
+							href={fact.href}
+							target={fact.external ? '_blank' : undefined}
+							rel={fact.external ? 'noopener noreferrer' : undefined}
+						>
+							{fact.value}
+						</a>
+					</li>
+				))
+			}
+			<li class="hero-fact">
+				<span class="mono hero-fact-label">LOCATION</span>
+				<span class="hero-fact-value hero-fact-static">KAMPALA, UG &middot; EAT</span>
+			</li>
+		</ul>
+	</div>
 </section>
+
+<style>
+	.hero-section {
+		position: relative;
+		overflow: hidden;
+		padding-block: var(--space-7);
+		border-bottom: 1px solid var(--color-border);
+	}
+
+	@media (max-width: 640px) {
+		.hero-section {
+			padding-block: var(--space-6);
+		}
+	}
+
+	.hero-grid {
+		position: absolute;
+		inset: 0;
+		z-index: 0;
+		opacity: 0.03;
+		pointer-events: none;
+	}
+
+	:root[data-theme='light'] .hero-grid {
+		opacity: 0.05;
+	}
+
+	.hero-inner {
+		position: relative;
+		z-index: 1;
+	}
+
+	.hero-eyebrow {
+		font-size: 0.8rem;
+		color: var(--color-text-muted);
+		margin-block-end: var(--space-4);
+	}
+
+	.hero-headline {
+		max-width: 16ch;
+		margin-block-end: var(--space-3);
+	}
+
+	.hero-subhead {
+		max-width: 68ch;
+		font-size: 1.0625rem;
+		color: var(--color-text);
+		margin-block-end: var(--space-5);
+	}
+
+	.hero-cta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		margin-block-end: var(--space-6);
+	}
+
+	.btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+		font-weight: 500;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		border-radius: var(--radius);
+		padding: 13px 22px;
+		border: 1px solid transparent;
+		transition:
+			background-color var(--transition-fast),
+			border-color var(--transition-fast),
+			color var(--transition-fast),
+			transform var(--transition-fast);
+	}
+
+	.btn-primary {
+		background-color: var(--color-accent);
+		color: var(--color-background);
+		border-color: var(--color-accent);
+	}
+
+	.btn-primary:hover,
+	.btn-primary:focus-visible {
+		background-color: var(--color-accent-small);
+		border-color: var(--color-accent-small);
+		transform: translateY(-1px);
+	}
+
+	.btn-secondary {
+		background-color: transparent;
+		color: var(--color-text);
+		border-color: var(--color-border);
+	}
+
+	.btn-secondary:hover,
+	.btn-secondary:focus-visible {
+		border-color: var(--color-accent);
+		color: var(--color-accent);
+		transform: translateY(-1px);
+	}
+
+	.btn:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+
+	.hero-facts {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--space-4);
+		padding-block-start: var(--space-4);
+		border-top: 1px solid var(--color-border);
+	}
+
+	.hero-fact {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 8px;
+		font-size: 0.8rem;
+	}
+
+	.hero-fact-label {
+		font-size: 0.7rem;
+		color: var(--color-text-muted);
+	}
+
+	.hero-fact-value {
+		font-family: var(--font-mono);
+		color: var(--color-text);
+		border-bottom: 1px solid transparent;
+		transition:
+			color var(--transition-fast),
+			border-color var(--transition-fast);
+	}
+
+	a.hero-fact-value:hover,
+	a.hero-fact-value:focus-visible {
+		color: var(--color-accent);
+		border-color: var(--color-accent);
+	}
+
+	.hero-fact-static {
+		color: var(--color-text-muted);
+	}
+
+	@media (max-width: 640px) {
+		.hero-headline {
+			max-width: none;
+		}
+
+		.hero-cta {
+			flex-direction: column;
+			align-items: stretch;
+		}
+
+		.btn {
+			width: 100%;
+		}
+
+		.hero-facts {
+			gap: var(--space-3);
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.hero-eyebrow,
+		.hero-headline,
+		.hero-subhead,
+		.hero-cta,
+		.hero-facts {
+			animation: hero-fade-up 0.4s ease both;
+		}
+
+		.hero-headline {
+			animation-delay: 0.05s;
+		}
+
+		.hero-subhead {
+			animation-delay: 0.1s;
+		}
+
+		.hero-cta {
+			animation-delay: 0.15s;
+		}
+
+		.hero-facts {
+			animation-delay: 0.2s;
+		}
+	}
+
+	@keyframes hero-fade-up {
+		from {
+			opacity: 0;
+			transform: translateY(12px);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+</style>

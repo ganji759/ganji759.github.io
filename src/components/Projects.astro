@@ -1,7 +1,112 @@
 ---
-// TODO: implement Projects section content.
+import ProjectCard from './ProjectCard.astro';
+import { projects } from '../data/projects';
+
+const featuredProjects = projects.filter((project) => project.featured);
+const standardProjects = projects.filter((project) => !project.featured);
 ---
 
-<section class="projects-section section container">
-	<!-- TODO: Projects content goes here -->
+<section id="projects" class="projects-section section container">
+	<header class="section-header" data-animate>
+		<p class="mono section-eyebrow">04 / PROJECTS</p>
+		<h2>Projects</h2>
+		<p class="section-sub">
+			Systems I designed, built, and deployed. A few are still private or unpublished — those are
+			marked as case studies rather than left as dead links.
+		</p>
+	</header>
+
+	<div class="featured-list">
+		{featuredProjects.map((project) => <ProjectCard project={project} featured />)}
+	</div>
+
+	<div class="projects-grid">
+		{standardProjects.map((project) => <ProjectCard project={project} />)}
+	</div>
 </section>
+
+<script>
+	const animatedEls = document.querySelectorAll('#projects [data-animate]');
+	const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+	if (prefersReduced || !('IntersectionObserver' in window)) {
+		animatedEls.forEach((el) => el.classList.add('is-visible'));
+	} else {
+		const observer = new IntersectionObserver(
+			(entries) => {
+				entries.forEach((entry) => {
+					if (entry.isIntersecting) {
+						entry.target.classList.add('is-visible');
+						observer.unobserve(entry.target);
+					}
+				});
+			},
+			{ threshold: 0.15 },
+		);
+		animatedEls.forEach((el) => observer.observe(el));
+	}
+</script>
+
+<style>
+	.section-header {
+		max-width: 68ch;
+		margin-bottom: var(--space-5);
+	}
+
+	.section-eyebrow {
+		margin-bottom: var(--space-2);
+	}
+
+	.section-sub {
+		color: var(--color-text-muted);
+		margin-top: var(--space-2);
+	}
+
+	.featured-list {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+		margin-bottom: var(--space-5);
+	}
+
+	.projects-grid {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: var(--space-3);
+		align-items: stretch;
+	}
+
+	@media (min-width: 640px) {
+		.projects-grid {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.projects-grid {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+
+	/* scroll-triggered fade-up (see also ProjectCard.astro) */
+	[data-animate] {
+		opacity: 0;
+		transform: translateY(12px);
+		transition:
+			opacity var(--transition-base),
+			transform var(--transition-base);
+	}
+
+	[data-animate].is-visible {
+		opacity: 1;
+		transform: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		[data-animate] {
+			opacity: 1;
+			transform: none;
+			transition: none;
+		}
+	}
+</style>

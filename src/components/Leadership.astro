@@ -1,7 +1,196 @@
 ---
-// TODO: implement Leadership section content.
+// Leadership / community: IndabaX DRC organizing, President/VP of the Mechanical
+// Engineering Club (NEXT GEARS, Mapon University). Timeline treatment mirrors Experience,
+// but nodes use the sage accent (secondary metadata) rather than terrain-amber.
 ---
 
-<section class="leadership-section section container">
-	<!-- TODO: Leadership content goes here -->
+<section id="community" class="leadership-section section container">
+	<p class="mono eyebrow fade-up">06 / COMMUNITY &amp; LEADERSHIP</p>
+	<h2 class="fade-up">Community &amp; Leadership</h2>
+	<p class="leadership-intro fade-up">
+		I organize events and teach CAD and Python to engineers who are usually simulating the
+		same systems I used to repair. The community work runs alongside the AI work, not
+		instead of it.
+	</p>
+
+	<div class="timeline">
+		<div class="timeline-item fade-up">
+			<p class="mono timeline-date">FEB 2025 — PRESENT</p>
+			<h3 class="timeline-role">Organizer, Deep Learning IndabaX DRC</h3>
+			<ul role="list" class="timeline-bullets">
+				<li>
+					Co-organized national AI conference events across the Democratic Republic of
+					Congo — the kind of ML education infrastructure that didn't exist locally
+					before.
+				</li>
+				<li>
+					Ran the 2025 flood-detection workshop that turned into the Sentinel-1/2
+					segmentation project I later shipped as a public repo.
+				</li>
+			</ul>
+		</div>
+
+		<div class="timeline-item fade-up">
+			<p class="mono timeline-date">DEC 2023 — NOV 2024</p>
+			<h3 class="timeline-role">
+				President, Mechanical Engineering Club (NEXT GEARS) — Mapon University
+			</h3>
+			<ul role="list" class="timeline-bullets">
+				<li>
+					Led multi-disciplinary project teams and pushed decisions through Python-based
+					analysis instead of gut feel.
+				</li>
+				<li>Mentored 20+ students in SolidWorks, FreeCAD, and Python for engineering work.</li>
+			</ul>
+		</div>
+
+		<div class="timeline-item fade-up">
+			<p class="mono timeline-date">NOV 2022 — NOV 2023</p>
+			<h3 class="timeline-role">
+				Vice President, Mechanical Engineering Club (NEXT GEARS) — Mapon University
+			</h3>
+			<ul role="list" class="timeline-bullets">
+				<li>
+					Co-led a solar cooker build, running CFD in COMSOL to check thermal
+					performance before we cut any metal.
+				</li>
+				<li>
+					Trained 20+ club members in AutoCAD and SolidWorks, raising the team's
+					baseline CAD competency.
+				</li>
+			</ul>
+		</div>
+	</div>
 </section>
+
+<noscript>
+	<style>
+		.fade-up {
+			opacity: 1 !important;
+			transform: none !important;
+		}
+	</style>
+</noscript>
+
+<style>
+	.eyebrow {
+		margin-bottom: var(--space-2);
+		font-size: 0.75rem;
+	}
+
+	.leadership-intro {
+		margin-top: var(--space-2);
+		max-width: 62ch;
+		color: var(--color-text);
+	}
+
+	.timeline {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-5);
+		margin-top: var(--space-5);
+		padding-left: var(--space-4);
+	}
+
+	.timeline::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 4px;
+		bottom: 4px;
+		width: 2px;
+		background-color: var(--color-border);
+	}
+
+	.timeline-item {
+		position: relative;
+	}
+
+	.timeline-item::before {
+		content: '';
+		position: absolute;
+		left: calc(-1 * var(--space-4) - 3px);
+		top: 5px;
+		width: var(--space-1);
+		height: var(--space-1);
+		background-color: var(--color-accent-alt);
+	}
+
+	.timeline-date {
+		font-size: 0.75rem;
+		margin-bottom: var(--space-1);
+	}
+
+	.timeline-role {
+		font-family: var(--font-heading);
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		font-size: 1.05rem;
+		line-height: 1.3;
+		margin-bottom: var(--space-2);
+		max-width: 52ch;
+	}
+
+	.timeline-bullets {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+		max-width: 66ch;
+	}
+
+	.timeline-bullets li {
+		position: relative;
+		padding-left: var(--space-2);
+		color: var(--color-text);
+	}
+
+	.timeline-bullets li::before {
+		content: '—';
+		position: absolute;
+		left: 0;
+		color: var(--color-text-muted);
+	}
+
+	@media (max-width: 640px) {
+		.timeline {
+			padding-left: var(--space-3);
+			gap: var(--space-4);
+		}
+
+		.timeline-item::before {
+			left: calc(-1 * var(--space-3) - 3px);
+		}
+	}
+
+	/* Scroll-triggered fade-up (12px, 300ms, once). Respects prefers-reduced-motion via
+	   the global universal transition-duration override in global.css. */
+	.fade-up {
+		opacity: 0;
+		transform: translateY(12px);
+		transition:
+			opacity var(--transition-base),
+			transform var(--transition-base);
+	}
+
+	.fade-up.is-visible {
+		opacity: 1;
+		transform: translateY(0);
+	}
+</style>
+
+<script>
+	const observer = new IntersectionObserver(
+		(entries) => {
+			for (const entry of entries) {
+				if (entry.isIntersecting) {
+					entry.target.classList.add('is-visible');
+					observer.unobserve(entry.target);
+				}
+			}
+		},
+		{ threshold: 0.15, rootMargin: '0px 0px -40px 0px' }
+	);
+
+	document.querySelectorAll('.fade-up').forEach((el) => observer.observe(el));
+</script>

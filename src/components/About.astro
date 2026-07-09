@@ -1,7 +1,100 @@
 ---
-// TODO: implement About section content.
+// About section: short, credible narrative bio.
+// Mechanical engineering foundation framed as an asset, not a pivot away from.
 ---
 
-<section class="about-section section container">
-	<!-- TODO: About content goes here -->
+<section id="about" class="about-section section container">
+	<p class="mono eyebrow">02 / ABOUT</p>
+	<h2>About</h2>
+	<p class="mono about-tagline">MECHANICAL ENGINEERING &rarr; AI/ML &middot; KAMPALA, UG (EAT)</p>
+
+	<div class="about-copy">
+		<p class="fade-up">
+			I'm Pacifique Mugisho, an AI/ML engineer based in Kampala. I trained as a
+			mechanical engineer first, and spent my internships elbow-deep in diesel
+			engines and hydraulics on Caterpillar heavy equipment &mdash; the machines
+			most ML engineers only ever see in a simulation. That's where the habits
+			came from: instrument the system before you claim anything about it,
+			measure the result, don't ship what you haven't validated.
+		</p>
+		<p class="fade-up">
+			I carry those habits into AI work now: multi-agent LLM systems, computer
+			vision on satellite and industrial imagery, physics-informed neural
+			networks that fold conservation laws into the loss function instead of
+			ignoring them. I'm currently an AI/ML Engineer Intern at NEOTEX.ai and a
+			PyTorch Ambassador for the Linux Foundation, where I organize deep-learning
+			events across Sub-Saharan Africa.
+		</p>
+	</div>
 </section>
+
+<script>
+	const items = document.querySelectorAll('.about-section .fade-up');
+
+	if ('IntersectionObserver' in window) {
+		const observer = new IntersectionObserver(
+			(entries) => {
+				entries.forEach((entry) => {
+					if (entry.isIntersecting) {
+						entry.target.classList.add('is-visible');
+						observer.unobserve(entry.target);
+					}
+				});
+			},
+			{ threshold: 0.15 }
+		);
+
+		items.forEach((item) => observer.observe(item));
+	} else {
+		items.forEach((item) => item.classList.add('is-visible'));
+	}
+</script>
+
+<style>
+	.about-section {
+		padding-bottom: var(--space-4);
+	}
+
+	.eyebrow {
+		font-size: 0.75rem;
+		margin-bottom: var(--space-2);
+	}
+
+	h2 {
+		margin-bottom: var(--space-2);
+	}
+
+	.about-tagline {
+		font-size: 0.75rem;
+		margin-bottom: var(--space-4);
+	}
+
+	.about-copy {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+	}
+
+	.about-copy p {
+		color: var(--color-text);
+	}
+
+	.fade-up {
+		opacity: 0;
+		transform: translateY(12px);
+		transition:
+			opacity var(--transition-base),
+			transform var(--transition-base);
+	}
+
+	.fade-up.is-visible {
+		opacity: 1;
+		transform: translateY(0);
+	}
+
+	@media (max-width: 640px) {
+		.about-section {
+			padding-bottom: var(--space-3);
+		}
+	}
+</style>

@@ -1,7 +1,195 @@
 ---
-// TODO: implement Achievements section content.
+// Achievements: certifications (badge layout) + awards (terse list). Continues the
+// Community & Awards section started in Leadership.astro — no separate numbered eyebrow.
+const certifications = [
+	{ name: 'PyTorch Ambassador', org: 'Linux Foundation' },
+	{ name: 'AI Engineer for Data Scientists Associate', org: 'DataCamp' },
+	{ name: 'Disaster Monitoring Using Satellite Imagery', org: 'NVIDIA' },
+	{ name: 'Generative AI', org: 'NVIDIA' },
+	{ name: 'Getting Started with AI on Jetson Nano', org: 'NVIDIA' },
+	{ name: 'Getting Started with Deep Learning', org: 'NVIDIA' },
+	{ name: 'Caterpillar Technician for the World', org: 'Caterpillar' },
+];
+
+const awards = [
+	{ year: '2026', desc: 'Top-10 team, Umurava AI Hackathon — Kigali, Rwanda' },
+	{ year: '2022', desc: '2nd place, Deep Learning IndabaX DRC Hackathon' },
+	{ year: '2019–24', desc: 'Foundation Mapon Scholarship' },
+];
 ---
 
-<section class="achievements-section section container">
-	<!-- TODO: Achievements content goes here -->
+<section id="achievements" class="achievements-section section container">
+	<p class="mono eyebrow fade-up">AWARDS &amp; CERTIFICATIONS</p>
+	<h2 class="fade-up">Awards &amp; Certifications</h2>
+	<p class="achievements-intro fade-up">
+		Badges from programs I've completed, and results from competitions where the work had
+		to hold up against a clock and a judge.
+	</p>
+
+	<div class="achievements-grid">
+		<div class="achievements-col fade-up">
+			<h3 class="mono col-heading">Certifications</h3>
+			<ul role="list" class="badge-list">
+				{
+					certifications.map((cert) => (
+						<li class="badge">
+							<span class="badge-name">{cert.name}</span>
+							<span class="mono badge-org">{cert.org}</span>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+
+		<div class="achievements-col fade-up">
+			<h3 class="mono col-heading">Awards</h3>
+			<ul role="list" class="award-list">
+				{
+					awards.map((award) => (
+						<li class="award-item">
+							<span class="mono award-year">{award.year}</span>
+							<span class="award-desc">{award.desc}</span>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+	</div>
 </section>
+
+<noscript>
+	<style>
+		.fade-up {
+			opacity: 1 !important;
+			transform: none !important;
+		}
+	</style>
+</noscript>
+
+<style>
+	.achievements-section {
+		padding-top: var(--space-4);
+	}
+
+	.eyebrow {
+		margin-bottom: var(--space-2);
+		font-size: 0.75rem;
+	}
+
+	.achievements-intro {
+		margin-top: var(--space-2);
+		max-width: 62ch;
+		color: var(--color-text);
+	}
+
+	.achievements-grid {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: var(--space-5);
+		margin-top: var(--space-5);
+	}
+
+	@media (min-width: 640px) {
+		.achievements-grid {
+			grid-template-columns: 1fr 1fr;
+			gap: var(--space-6);
+		}
+	}
+
+	.col-heading {
+		font-size: 0.78rem;
+		margin-bottom: var(--space-3);
+		color: var(--color-text-muted);
+	}
+
+	.badge-list,
+	.award-list {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+	}
+
+	.badge {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--space-1) var(--space-2);
+		padding: var(--space-1) var(--space-2);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius);
+		background-color: var(--color-surface);
+	}
+
+	.badge-name {
+		font-size: 0.9rem;
+		color: var(--color-text);
+	}
+
+	.badge-org {
+		font-size: 0.7rem;
+		color: var(--color-accent-alt);
+		white-space: nowrap;
+	}
+
+	.award-item {
+		display: flex;
+		align-items: baseline;
+		gap: var(--space-2);
+		padding-block: var(--space-1);
+		border-bottom: 1px solid var(--color-border);
+	}
+
+	.award-item:last-child {
+		border-bottom: none;
+	}
+
+	.award-item::before {
+		content: '';
+		flex: none;
+		width: 6px;
+		height: 6px;
+		margin-top: 6px;
+		background-color: var(--color-accent-alt);
+	}
+
+	.award-year {
+		flex: none;
+		font-size: 0.72rem;
+		width: 4.5ch;
+	}
+
+	.award-desc {
+		color: var(--color-text);
+	}
+
+	/* Scroll-triggered fade-up (12px, 300ms, once). Respects prefers-reduced-motion via
+	   the global universal transition-duration override in global.css. */
+	.fade-up {
+		opacity: 0;
+		transform: translateY(12px);
+		transition:
+			opacity var(--transition-base),
+			transform var(--transition-base);
+	}
+
+	.fade-up.is-visible {
+		opacity: 1;
+		transform: translateY(0);
+	}
+</style>
+
+<script>
+	const observer = new IntersectionObserver(
+		(entries) => {
+			for (const entry of entries) {
+				if (entry.isIntersecting) {
+					entry.target.classList.add('is-visible');
+					observer.unobserve(entry.target);
+				}
+			}
+		},
+		{ threshold: 0.15, rootMargin: '0px 0px -40px 0px' }
+	);
+
+	document.querySelectorAll('.fade-up').forEach((el) => observer.observe(el));
+</script>

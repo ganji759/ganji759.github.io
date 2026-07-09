@@ -1,7 +1,283 @@
 ---
-// TODO: implement ProjectCard section content.
+import type { Project } from '../data/projects';
+
+interface Props {
+	project: Project;
+	featured?: boolean;
+}
+
+const { project, featured = false } = Astro.props;
+const { title, tagline, description, tags, metric, attribution, badge, links } = project;
+
+const hasLink = Boolean(links.code || links.live || links.demo);
 ---
 
-<section class="projectcard-section section container">
-	<!-- TODO: ProjectCard content goes here -->
-</section>
+<article
+	class:list={['project-card', { 'project-card--featured': featured }]}
+	data-animate
+>
+	<div class="project-card__main">
+		<div class="project-card__content">
+			<ul role="list" class="project-card__tags mono">
+				{tags.map((tag) => <li class="tag">{tag}</li>)}
+			</ul>
+
+			<h3 class="project-card__title">{title}</h3>
+			<p class="project-card__tagline">{tagline}</p>
+
+			<ul role="list" class="project-card__bullets">
+				{description.map((point) => <li>{point}</li>)}
+			</ul>
+
+			{
+				attribution && (
+					<p class="project-card__attribution mono">{attribution}</p>
+				)
+			}
+		</div>
+
+		{
+			metric && (
+				<div class="project-card__metric-block">
+					<p class="project-card__metric-value mono">{metric.value}</p>
+					<p class="project-card__metric-label mono">{metric.label}</p>
+				</div>
+			)
+		}
+	</div>
+
+	<footer class="project-card__footer">
+		{
+			hasLink ? (
+				<div class="project-card__links">
+					{links.code && (
+						<a class="card-link mono" href={links.code} target="_blank" rel="noopener noreferrer">
+							Code
+						</a>
+					)}
+					{links.live && (
+						<a class="card-link mono" href={links.live} target="_blank" rel="noopener noreferrer">
+							Live
+						</a>
+					)}
+					{links.demo && (
+						<a class="card-link mono" href={links.demo} target="_blank" rel="noopener noreferrer">
+							Demo
+						</a>
+					)}
+				</div>
+			) : (
+				badge && (
+					<span class="card-badge mono" role="status">
+						{badge}
+					</span>
+				)
+			)
+		}
+	</footer>
+</article>
+
+<style>
+	.project-card {
+		background-color: var(--color-surface);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius);
+		padding: var(--space-3);
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+		height: 100%;
+		transition:
+			border-color var(--transition-fast),
+			transform var(--transition-fast);
+	}
+
+	.project-card:hover,
+	.project-card:focus-within {
+		border-color: var(--color-accent);
+		border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
+		transform: translateY(-2px);
+	}
+
+	.project-card__main {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+		flex: 1;
+	}
+
+	.project-card__content {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+		flex: 1;
+	}
+
+	.project-card__tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1);
+	}
+
+	.tag {
+		font-size: 0.7rem;
+		letter-spacing: 0.06em;
+		color: var(--color-accent-alt);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius);
+		padding: 2px 8px;
+	}
+
+	.project-card__title {
+		font-size: 1.15rem;
+	}
+
+	.project-card__tagline {
+		color: var(--color-text-muted);
+		font-size: 0.95rem;
+		max-width: none;
+	}
+
+	.project-card__bullets {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+		font-size: 0.9rem;
+		line-height: 1.6;
+	}
+
+	.project-card__bullets li {
+		position: relative;
+		padding-inline-start: var(--space-2);
+	}
+
+	.project-card__bullets li::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 0.65em;
+		width: 4px;
+		height: 4px;
+		background-color: var(--color-accent-alt);
+	}
+
+	.project-card__attribution {
+		color: var(--color-text-muted);
+		font-size: 0.72rem;
+		letter-spacing: 0.04em;
+		text-transform: none;
+	}
+
+	.project-card__metric-block {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	.project-card__metric-value {
+		font-size: 1.25rem;
+		font-weight: 500;
+		letter-spacing: 0;
+		text-transform: none;
+		color: var(--color-accent-alt);
+	}
+
+	.project-card__metric-label {
+		font-size: 0.7rem;
+		letter-spacing: 0.05em;
+	}
+
+	.project-card__footer {
+		border-top: 1px solid var(--color-border);
+		padding-top: var(--space-2);
+		display: flex;
+		align-items: center;
+	}
+
+	.project-card__links {
+		display: flex;
+		gap: var(--space-3);
+	}
+
+	.card-link {
+		font-size: 0.78rem;
+		letter-spacing: 0.06em;
+		color: var(--color-text);
+		border-bottom: 1px solid var(--color-border);
+		padding-block-end: 2px;
+		transition: color var(--transition-fast), border-color var(--transition-fast);
+	}
+
+	.card-link:hover,
+	.card-link:focus-visible {
+		color: var(--color-accent);
+		border-color: var(--color-accent);
+	}
+
+	.card-badge {
+		font-size: 0.7rem;
+		letter-spacing: 0.05em;
+		color: var(--color-text-muted);
+		background-color: var(--color-background-alt);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius);
+		padding: 4px 10px;
+	}
+
+	/* ---- featured (wide) variant ---- */
+
+	.project-card--featured {
+		padding: var(--space-4);
+	}
+
+	.project-card--featured .project-card__title {
+		font-size: 1.4rem;
+	}
+
+	.project-card--featured .project-card__metric-value {
+		color: var(--color-accent);
+		font-size: 2rem;
+	}
+
+	@media (min-width: 1024px) {
+		.project-card--featured .project-card__main {
+			flex-direction: row;
+			align-items: flex-start;
+			justify-content: space-between;
+			gap: var(--space-5);
+		}
+
+		.project-card--featured .project-card__content {
+			max-width: 62%;
+		}
+
+		.project-card--featured .project-card__metric-block {
+			flex-shrink: 0;
+			align-items: flex-end;
+			text-align: right;
+		}
+	}
+
+	/* ---- scroll-triggered fade-up ---- */
+
+	[data-animate] {
+		opacity: 0;
+		transform: translateY(12px);
+		transition:
+			opacity var(--transition-base),
+			transform var(--transition-base);
+	}
+
+	[data-animate].is-visible {
+		opacity: 1;
+		transform: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		[data-animate] {
+			opacity: 1;
+			transform: none;
+			transition: none;
+		}
+	}
+</style>

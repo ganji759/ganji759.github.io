@@ -1,7 +1,229 @@
 ---
-// TODO: implement Skills section content.
+// Skills matrix: organized tag groups by domain, continuing directly under About
+// (no repeated eyebrow numbering — this is the same "02" block, not a new section).
+// CAD / CFD are grouped into a smaller "engineering foundation" subgroup so the
+// origin story reads as a footnote to the AI/ML work, not a competing narrative.
+
+const primaryGroups = [
+	{
+		label: 'AI / ML',
+		wide: true,
+		tags: [
+			'PyTorch',
+			'Physics-Informed ML',
+			'LangGraph',
+			'LangChain',
+			'Google ADK',
+			'Computer Vision',
+			'OpenCV',
+			'YOLO',
+			'MobileNetV2',
+			'NLP',
+			'Transformers',
+			'Embeddings',
+			'RAG',
+			'Atlas Vector Search',
+			'vLLM',
+			'Hugging Face',
+			'Ollama',
+			'LLM Fine-tuning',
+			'Gemini API',
+		],
+	},
+	{
+		label: 'Languages',
+		tags: ['Python', 'JavaScript', 'MATLAB', 'C/C++', 'CSS'],
+	},
+	{
+		label: 'Frameworks',
+		tags: ['FastAPI', 'React', 'Node.js', 'Next.js', 'Langfuse', 'Prefect'],
+	},
+	{
+		label: 'Cloud & DevOps',
+		tags: [
+			'Docker',
+			'AWS',
+			'Google Cloud',
+			'Google Cloud Run',
+			'Azure',
+			'Azure Blob Storage',
+			'Kubernetes',
+			'Linux',
+			'Git/GitHub',
+			'CI/CD',
+			'REST APIs',
+		],
+	},
+	{
+		label: 'Databases',
+		tags: ['MongoDB', 'PostgreSQL', 'PostGIS', 'Redis'],
+	},
+];
+
+const foundationGroups = [
+	{
+		label: 'CAD',
+		tags: ['SolidWorks', 'AutoCAD', 'Autodesk Inventor', 'Revit', 'Civil 3D', 'FreeCAD'],
+	},
+	{
+		label: 'CFD / Simulation',
+		tags: ['Ansys', 'Cradle CFD', 'COMSOL Multiphysics', 'SAP', 'SimScape'],
+	},
+];
 ---
 
-<section class="skills-section section container">
-	<!-- TODO: Skills content goes here -->
+<section id="skills" class="skills-section section container">
+	<h3 class="mono skills-heading">Skills matrix</h3>
+
+	<div class="skills-groups">
+		{
+			primaryGroups.map((group) => (
+				<div class:list={['skills-group fade-up', { 'skills-group--wide': group.wide }]}>
+					<p class="mono skills-group-label">{group.label}</p>
+					<ul role="list" class="tag-row">
+						{group.tags.map((tag) => (
+							<li class="mono tag">{tag}</li>
+						))}
+					</ul>
+				</div>
+			))
+		}
+	</div>
+
+	<div class="skills-foundation fade-up">
+		<p class="mono skills-foundation-label">Engineering foundation</p>
+		<div class="skills-foundation-groups">
+			{
+				foundationGroups.map((group) => (
+					<div class="skills-group skills-group--small">
+						<p class="mono skills-group-label skills-group-label--small">{group.label}</p>
+						<ul role="list" class="tag-row tag-row--small">
+							{group.tags.map((tag) => (
+								<li class="mono tag tag--small">{tag}</li>
+							))}
+						</ul>
+					</div>
+				))
+			}
+		</div>
+	</div>
 </section>
+
+<script>
+	const items = document.querySelectorAll('.skills-section .fade-up');
+
+	if ('IntersectionObserver' in window) {
+		const observer = new IntersectionObserver(
+			(entries) => {
+				entries.forEach((entry) => {
+					if (entry.isIntersecting) {
+						entry.target.classList.add('is-visible');
+						observer.unobserve(entry.target);
+					}
+				});
+			},
+			{ threshold: 0.15 }
+		);
+
+		items.forEach((item) => observer.observe(item));
+	} else {
+		items.forEach((item) => item.classList.add('is-visible'));
+	}
+</script>
+
+<style>
+	.skills-section {
+		padding-top: var(--space-2);
+	}
+
+	.skills-heading {
+		font-size: 0.75rem;
+		font-weight: 400;
+		margin-bottom: var(--space-4);
+	}
+
+	.skills-groups {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: var(--space-4);
+		margin-bottom: var(--space-5);
+	}
+
+	.skills-group-label {
+		font-size: 0.7rem;
+		margin-bottom: var(--space-2);
+	}
+
+	.tag-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+	}
+
+	.tag {
+		font-size: 0.7rem;
+		letter-spacing: 0.04em;
+		padding: 4px 10px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius);
+		background-color: var(--color-surface);
+		line-height: 1.4;
+	}
+
+	.skills-foundation {
+		border-top: 1px solid var(--color-border);
+		padding-top: var(--space-4);
+	}
+
+	.skills-foundation-label {
+		font-size: 0.7rem;
+		color: var(--color-accent-alt);
+		margin-bottom: var(--space-3);
+	}
+
+	.skills-foundation-groups {
+		display: grid;
+		grid-template-columns: 1fr;
+		gap: var(--space-3);
+	}
+
+	.skills-group--small .skills-group-label--small {
+		font-size: 0.65rem;
+	}
+
+	.tag--small {
+		font-size: 0.65rem;
+		padding: 3px 8px;
+		opacity: 0.85;
+	}
+
+	.fade-up {
+		opacity: 0;
+		transform: translateY(12px);
+		transition:
+			opacity var(--transition-base),
+			transform var(--transition-base);
+	}
+
+	.fade-up.is-visible {
+		opacity: 1;
+		transform: translateY(0);
+	}
+
+	@media (min-width: 640px) {
+		.skills-groups {
+			grid-template-columns: repeat(2, 1fr);
+		}
+
+		.skills-group--wide {
+			grid-column: 1 / -1;
+		}
+
+		.skills-foundation-groups {
+			grid-template-columns: repeat(2, 1fr);
+			gap: var(--space-4);
+		}
+	}
+</style>
