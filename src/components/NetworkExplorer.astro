@@ -1,0 +1,727 @@
+---
+// Skills network: replaces the old flat Skills.astro tag grid with a small
+// input -> hidden -> output neural-network diagram. Continues directly under
+// About (same "02" block, no repeated eyebrow numbering, matching the
+// original Skills.astro convention).
+//
+// Layers:
+//   input  -> 2 nodes: the mechanical-engineering foundation and the AI/ML
+//             practice built on top of it (paraphrased from About.astro).
+//   hidden -> 7 nodes: the skill groups from skills.ts, unchanged content.
+//   output -> 3 nodes + 1 CTA node: where the work shows up on this page.
+//
+// Every node is a native <details>/<summary> disclosure: fully keyboard
+// operable and functional with zero JavaScript (content is always reachable,
+// just without the animation/edge/pulse layer). JS progressively enhances
+// with an SVG connection mesh, hover/focus path-highlighting, pointer-tracked
+// specular glass, springy panel open/close, and animated signal pulses,
+// all gated behind a single prefers-reduced-motion check (see the <script>
+// below): under reduced motion the pulse loop never starts, backdrop-style
+// transforms are dropped, and panel open/close becomes a plain opacity fade.
+import { inputNodes, hiddenNodes, outputNodes } from '../data/network';
+import { getTagIcon } from '../data/icons';
+---
+
+<section id="skills" class="network-section section container">
+	<h3 class="mono network-heading">Skills network</h3>
+	<p class="network-hint fade-up" style="--stagger: 0">
+		Hover, focus, or click a node to trace how the foundation feeds into daily practice, and
+		where that practice shows up.
+	</p>
+
+	<div class="network-diagram fade-up" style="--stagger: 1" data-network>
+		<svg class="net-edges" aria-hidden="true" focusable="false"></svg>
+
+		<div class="net-columns">
+			<div class="net-column net-column--input" role="group" aria-label="Foundation">
+				{
+					inputNodes.map((node) => (
+						<details class="net-node" data-node-id={node.id}>
+							<summary class="glass glass-node glass-node--input net-summary">
+								<span class="node-label mono">{node.label}</span>
+							</summary>
+							<div class="net-panel-anchor net-panel-anchor--start">
+								<div class="net-panel glass">
+									<p class="net-panel-desc">{node.description}</p>
+								</div>
+							</div>
+						</details>
+					))
+				}
+			</div>
+
+			<div class="net-column net-column--hidden" role="group" aria-label="Skills">
+				{
+					hiddenNodes.map((node) => (
+						<details class="net-node" data-node-id={node.id}>
+							<summary class="glass glass-node glass-node--hidden net-summary">
+								<span class="node-label mono">{node.label}</span>
+							</summary>
+							<div class="net-panel-anchor net-panel-anchor--center">
+								<div class="net-panel glass">
+									<ul role="list" class="net-tags">
+										{node.tags?.map((tag) => {
+											const icon = getTagIcon(tag);
+											return (
+												<li class="net-tag mono">
+													{icon && (
+														<svg
+															class="net-tag-icon"
+															viewBox="0 0 24 24"
+															aria-hidden="true"
+															focusable="false"
+														>
+															<path d={icon.path} />
+														</svg>
+													)}
+													<span>{tag}</span>
+												</li>
+											);
+										})}
+									</ul>
+								</div>
+							</div>
+						</details>
+					))
+				}
+			</div>
+
+			<div class="net-column net-column--output" role="group" aria-label="Where it shows up">
+				{
+					outputNodes.map((node) => (
+						<details class="net-node" data-node-id={node.id}>
+							<summary class:list={['glass', 'glass-node', `glass-node--${node.layer}`, 'net-summary']}>
+								<span class="node-label mono">{node.label}</span>
+							</summary>
+							<div class="net-panel-anchor net-panel-anchor--end">
+								<div class="net-panel glass">
+									<p class="net-panel-desc">{node.description}</p>
+									{node.href && (
+										<a class="net-panel-link mono" href={node.href}>
+											Go to section <span aria-hidden="true">&rarr;</span>
+										</a>
+									)}
+								</div>
+							</div>
+						</details>
+					))
+				}
+			</div>
+		</div>
+	</div>
+</section>
+
+<noscript>
+	<style>
+		.network-section .fade-up {
+			opacity: 1 !important;
+			transform: none !important;
+		}
+	</style>
+</noscript>
+
+<script>
+	import { edges } from '../data/network';
+
+	const container = document.querySelector<HTMLElement>('[data-network]');
+	if (container) {
+		// Single source of truth for reduced motion: everything animated below
+		// (pointer-tracked specular, panel open/close springs, signal pulses)
+		// branches off this one check. Edge highlight/dim itself is left alone:
+		// it is an opacity state change, and its transition duration is already
+		// dropped to 0ms globally under reduced motion (see global.css).
+		const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+		// Marks JS as active before anything else: the .net-panel opacity-0
+		// resting state (see <style> below) only applies once this class lands,
+		// so a no-JS visitor (or one whose script hasn't run yet) always sees
+		// panel content at full opacity the instant <details> opens natively.
+		container.classList.add('js-ready');
+
+		const svgNS = 'http://www.w3.org/2000/svg';
+		const svg = container.querySelector<SVGSVGElement>('.net-edges');
+		const nodeEls = new Map<string, HTMLDetailsElement>();
+		const summaryEls = new Map<string, HTMLElement>();
+
+		container.querySelectorAll<HTMLDetailsElement>('.net-node').forEach((details) => {
+			const id = details.dataset.nodeId;
+			const summary = details.querySelector<HTMLElement>(':scope > summary');
+			if (!id || !summary) return;
+			nodeEls.set(id, details);
+			summaryEls.set(id, summary);
+		});
+
+		// ---- pointer-tracked specular highlight (drives --mx/--my consumed by
+		// the .glass-node::after gradient already defined in global.css). ----
+		if (!prefersReduced) {
+			summaryEls.forEach((summary) => {
+				summary.addEventListener('pointermove', (event) => {
+					const rect = summary.getBoundingClientRect();
+					const mx = ((event.clientX - rect.left) / rect.width) * 100;
+					const my = ((event.clientY - rect.top) / rect.height) * 100;
+					summary.style.setProperty('--mx', `${mx}%`);
+					summary.style.setProperty('--my', `${my}%`);
+				});
+				summary.addEventListener('pointerleave', () => {
+					summary.style.removeProperty('--mx');
+					summary.style.removeProperty('--my');
+				});
+			});
+		}
+
+		// ---- edge mesh: drawn in JS because node positions only exist once the
+		// responsive flex layout has settled in the browser. ----
+		type EdgeGeom = { x1: number; y1: number; x2: number; y2: number; role: 'amber' | 'sage' };
+
+		const edgeGeom = new Map<SVGLineElement, EdgeGeom>();
+		const edgeIndex = new Map<string, SVGLineElement[]>();
+		let allEdgeLines: SVGLineElement[] = [];
+		let ambientStarted = false;
+
+		function isCompactLayout() {
+			return window.matchMedia('(max-width: 760px)').matches;
+		}
+
+		function addToIndex(nodeId: string, line: SVGLineElement) {
+			const list = edgeIndex.get(nodeId);
+			if (list) list.push(line);
+			else edgeIndex.set(nodeId, [line]);
+		}
+
+		function drawEdges() {
+			if (!svg) return;
+			svg.innerHTML = '';
+			edgeGeom.clear();
+			edgeIndex.clear();
+			allEdgeLines = [];
+
+			if (isCompactLayout()) {
+				// Small screens stack the layers into a simple list; the
+				// connective mesh reads as clutter there, so it is skipped
+				// entirely rather than drawn wrong.
+				return;
+			}
+
+			const containerRect = container!.getBoundingClientRect();
+			svg.setAttribute('viewBox', `0 0 ${containerRect.width} ${containerRect.height}`);
+
+			for (const edge of edges) {
+				const fromEl = summaryEls.get(edge.from);
+				const toEl = summaryEls.get(edge.to);
+				if (!fromEl || !toEl) continue;
+
+				const fromRect = fromEl.getBoundingClientRect();
+				const toRect = toEl.getBoundingClientRect();
+				const x1 = fromRect.left + fromRect.width / 2 - containerRect.left;
+				const y1 = fromRect.top + fromRect.height / 2 - containerRect.top;
+				const x2 = toRect.left + toRect.width / 2 - containerRect.left;
+				const y2 = toRect.top + toRect.height / 2 - containerRect.top;
+
+				const line = document.createElementNS(svgNS, 'line') as SVGLineElement;
+				line.setAttribute('x1', String(x1));
+				line.setAttribute('y1', String(y1));
+				line.setAttribute('x2', String(x2));
+				line.setAttribute('y2', String(y2));
+				line.setAttribute('data-role', edge.role);
+				line.classList.add('net-edge', 'edge-idle');
+				svg.appendChild(line);
+
+				edgeGeom.set(line, { x1, y1, x2, y2, role: edge.role });
+				allEdgeLines.push(line);
+				addToIndex(edge.from, line);
+				addToIndex(edge.to, line);
+			}
+
+			if (!prefersReduced) ensureAmbientPulses();
+		}
+
+		// ---- hover/focus path-highlighting: connected edges light up, the
+		// rest of the mesh dims. ----
+		function highlightNode(nodeId: string) {
+			const related = new Set(edgeIndex.get(nodeId) ?? []);
+			allEdgeLines.forEach((line) => {
+				line.classList.remove('edge-idle', 'edge-lit', 'edge-lit--amber', 'edge-lit--sage', 'edge-dimmed');
+				if (related.has(line)) {
+					const role = line.getAttribute('data-role') === 'sage' ? 'sage' : 'amber';
+					line.classList.add('edge-lit', `edge-lit--${role}`);
+				} else {
+					line.classList.add('edge-dimmed');
+				}
+			});
+		}
+
+		function resetEdges() {
+			allEdgeLines.forEach((line) => {
+				line.classList.remove('edge-lit', 'edge-lit--amber', 'edge-lit--sage', 'edge-dimmed');
+				line.classList.add('edge-idle');
+			});
+		}
+
+		nodeEls.forEach((details, id) => {
+			const summary = summaryEls.get(id);
+			if (!summary) return;
+			summary.addEventListener('pointerenter', () => highlightNode(id));
+			summary.addEventListener('pointerleave', () => resetEdges());
+			summary.addEventListener('focus', () => highlightNode(id));
+			summary.addEventListener('blur', () => resetEdges());
+		});
+
+		// ---- springy open, lighter close: WAAPI drives the actual animation
+		// since native <details> cannot transition its own open/close. ----
+		const runningAnimations = new Map<HTMLElement, Animation>();
+
+		function summaryFor(details: HTMLDetailsElement) {
+			return details.querySelector<HTMLElement>(':scope > summary');
+		}
+
+		function panelFor(details: HTMLDetailsElement) {
+			return details.querySelector<HTMLElement>('.net-panel');
+		}
+
+		function openPanel(details: HTMLDetailsElement) {
+			const panel = panelFor(details);
+			if (!panel) return;
+			details.open = true;
+			runningAnimations.get(panel)?.cancel();
+			const anim = panel.animate(
+				prefersReduced
+					? [{ opacity: 0 }, { opacity: 1 }]
+					: [
+							{ opacity: 0, transform: 'scale(0.92) translateY(12px)' },
+							{ opacity: 1, transform: 'scale(1) translateY(0)' },
+						],
+				{
+					duration: prefersReduced ? 150 : 420,
+					easing: prefersReduced ? 'ease-out' : 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+					fill: 'forwards',
+				}
+			);
+			runningAnimations.set(panel, anim);
+		}
+
+		function closePanel(details: HTMLDetailsElement) {
+			const panel = panelFor(details);
+			if (!panel) return;
+			runningAnimations.get(panel)?.cancel();
+			const anim = panel.animate(
+				prefersReduced
+					? [{ opacity: 1 }, { opacity: 0 }]
+					: [
+							{ opacity: 1, transform: 'scale(1) translateY(0)' },
+							{ opacity: 0, transform: 'scale(0.92) translateY(12px)' },
+						],
+				{
+					duration: prefersReduced ? 150 : 240,
+					easing: prefersReduced ? 'ease-out' : 'cubic-bezier(0.4, 0, 0.2, 1)',
+					fill: 'forwards',
+				}
+			);
+			runningAnimations.set(panel, anim);
+			anim.onfinish = () => {
+				details.open = false;
+			};
+		}
+
+		function closeAllExcept(exceptId?: string) {
+			nodeEls.forEach((details, id) => {
+				if (id !== exceptId && details.open) closePanel(details);
+			});
+		}
+
+		nodeEls.forEach((details, id) => {
+			const summary = summaryFor(details);
+			if (!summary) return;
+			summary.addEventListener('click', (event) => {
+				event.preventDefault();
+				if (details.open) {
+					closePanel(details);
+				} else {
+					closeAllExcept(id);
+					openPanel(details);
+					burstPulses(id);
+				}
+			});
+		});
+
+		document.addEventListener('click', (event) => {
+			if (!container!.contains(event.target as Node)) closeAllExcept(undefined);
+		});
+		container.addEventListener('keydown', (event) => {
+			if ((event as KeyboardEvent).key === 'Escape') closeAllExcept(undefined);
+		});
+
+		// ---- signal pulses: a low continuous mesh-wide shimmer, bursting
+		// brighter along one node's edges on click. Entirely skipped under
+		// reduced motion: the loop below is simply never started. ----
+		function readMs(name: string, fallback: number) {
+			const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+			const parsed = parseFloat(raw);
+			return Number.isFinite(parsed) ? parsed : fallback;
+		}
+		function readNum(name: string, fallback: number) {
+			const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+			const parsed = parseFloat(raw);
+			return Number.isFinite(parsed) ? parsed : fallback;
+		}
+
+		const PULSE_MIN = readMs('--duration-pulse-min', 1600);
+		const PULSE_MAX = readMs('--duration-pulse-max', 2400);
+		const CONCURRENT_MIN = readNum('--pulse-concurrent-min', 3);
+		const CONCURRENT_MAX = readNum('--pulse-concurrent-max', 5);
+		const GAP_MIN = readMs('--pulse-respawn-gap-min', 300);
+		const GAP_MAX = readMs('--pulse-respawn-gap-max', 900);
+
+		function randBetween(min: number, max: number) {
+			return min + Math.random() * (max - min);
+		}
+
+		function spawnPulse(line: SVGLineElement, burst: boolean) {
+			const geom = edgeGeom.get(line);
+			if (!svg || !geom) return;
+			const dot = document.createElementNS(svgNS, 'circle');
+			dot.setAttribute('r', burst ? '3.4' : '2.1');
+			dot.classList.add('net-pulse', burst ? 'net-pulse--burst' : 'net-pulse--ambient', `net-pulse--${geom.role}`);
+			svg.appendChild(dot);
+
+			const duration = randBetween(PULSE_MIN, PULSE_MAX);
+			const start = performance.now();
+
+			function tick(now: number) {
+				const t = Math.min((now - start) / duration, 1);
+				dot.setAttribute('cx', String(geom!.x1 + (geom!.x2 - geom!.x1) * t));
+				dot.setAttribute('cy', String(geom!.y1 + (geom!.y2 - geom!.y1) * t));
+				dot.setAttribute('opacity', String(burst ? 1 - t * 0.2 : 0.55 - t * 0.15));
+				if (t < 1 && dot.isConnected) {
+					requestAnimationFrame(tick);
+				} else {
+					dot.remove();
+				}
+			}
+			requestAnimationFrame(tick);
+		}
+
+		function burstPulses(nodeId: string) {
+			if (prefersReduced) return;
+			const related = edgeIndex.get(nodeId) ?? [];
+			related.forEach((line) => spawnPulse(line, true));
+		}
+
+		function ensureAmbientPulses() {
+			if (prefersReduced || ambientStarted || allEdgeLines.length === 0) return;
+			ambientStarted = true;
+			const poolSize = Math.round(randBetween(CONCURRENT_MIN, CONCURRENT_MAX));
+			for (let i = 0; i < poolSize; i++) {
+				window.setTimeout(loopAmbientSlot, randBetween(0, GAP_MAX));
+			}
+		}
+
+		function loopAmbientSlot() {
+			if (prefersReduced) return;
+			if (allEdgeLines.length === 0) {
+				// Compact (mobile) layout has no mesh right now: retry later
+				// instead of letting this slot die, so it self-heals if the
+				// viewport grows back past the breakpoint.
+				window.setTimeout(loopAmbientSlot, 1000);
+				return;
+			}
+			const line = allEdgeLines[Math.floor(Math.random() * allEdgeLines.length)];
+			const duration = randBetween(PULSE_MIN, PULSE_MAX);
+			spawnPulse(line, false);
+			window.setTimeout(loopAmbientSlot, duration + randBetween(GAP_MIN, GAP_MAX));
+		}
+
+		// ---- layout: draw once, then keep the mesh in sync with resizes. ----
+		drawEdges();
+		window.requestAnimationFrame(drawEdges);
+		document.fonts?.ready.then(drawEdges).catch(() => {});
+
+		if ('ResizeObserver' in window) {
+			let scheduled = false;
+			const observer = new ResizeObserver(() => {
+				if (scheduled) return;
+				scheduled = true;
+				requestAnimationFrame(() => {
+					drawEdges();
+					scheduled = false;
+				});
+			});
+			observer.observe(container);
+		} else {
+			window.addEventListener('resize', () => drawEdges());
+		}
+	}
+
+	// ---- scroll-triggered reveal, same pattern as every other section. ----
+	const revealItems = document.querySelectorAll('.network-section .fade-up');
+
+	if ('IntersectionObserver' in window) {
+		const revealObserver = new IntersectionObserver(
+			(entries) => {
+				entries.forEach((entry) => {
+					if (entry.isIntersecting) {
+						entry.target.classList.add('is-visible');
+						revealObserver.unobserve(entry.target);
+					}
+				});
+			},
+			{ threshold: 0.15 }
+		);
+
+		revealItems.forEach((item) => revealObserver.observe(item));
+	} else {
+		revealItems.forEach((item) => item.classList.add('is-visible'));
+	}
+</script>
+
+<style>
+	.network-heading {
+		font-size: 0.75rem;
+		font-weight: 400;
+		margin-bottom: var(--space-2);
+	}
+
+	.network-hint {
+		max-width: 60ch;
+		color: var(--color-text-muted);
+		font-size: 0.9rem;
+		margin-bottom: var(--space-5);
+	}
+
+	/* ---- diagram shell ---- */
+	.network-diagram {
+		position: relative;
+	}
+
+	.net-edges {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+		pointer-events: none;
+	}
+
+	.net-edge {
+		stroke: var(--color-text-muted);
+		stroke-width: 1.3;
+	}
+
+	.net-edge.edge-dimmed {
+		opacity: 0.03;
+		transition: opacity var(--duration-edge) var(--ease-standard);
+	}
+
+	.net-pulse--amber {
+		fill: var(--edge-color-amber);
+	}
+
+	.net-pulse--sage {
+		fill: var(--edge-color-sage);
+	}
+
+	.net-pulse--burst.net-pulse--amber {
+		filter: drop-shadow(0 0 5px rgba(var(--glass-tint-amber-rgb), 0.85));
+	}
+
+	.net-pulse--burst.net-pulse--sage {
+		filter: drop-shadow(0 0 5px rgba(var(--glass-tint-sage-rgb), 0.85));
+	}
+
+	.net-columns {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		justify-content: space-between;
+		gap: clamp(var(--space-4), 6vw, var(--space-7));
+		min-height: 620px;
+	}
+
+	.net-column {
+		display: flex;
+		flex-direction: column;
+		justify-content: space-around;
+		gap: var(--space-3);
+		flex: 1 1 0;
+		min-width: 0;
+	}
+
+	.net-column--input {
+		align-items: flex-start;
+		flex: 0 1 200px;
+	}
+
+	.net-column--hidden {
+		align-items: center;
+	}
+
+	.net-column--output {
+		align-items: flex-end;
+		flex: 0 1 220px;
+	}
+
+	/* ---- nodes ---- */
+	.net-node {
+		position: relative;
+	}
+
+	.net-summary {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 120px;
+		padding: var(--space-2) var(--space-3);
+		text-align: center;
+		cursor: pointer;
+		list-style: none;
+	}
+
+	.net-summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.node-label {
+		font-size: 0.72rem;
+	}
+
+	/* ---- floating content panel ---- */
+	.net-panel-anchor {
+		position: absolute;
+		top: calc(100% + 10px);
+		z-index: 30;
+		width: max-content;
+		max-width: min(280px, 78vw);
+	}
+
+	.net-panel-anchor--start {
+		left: 0;
+	}
+
+	.net-panel-anchor--center {
+		left: 50%;
+		transform: translateX(-50%);
+	}
+
+	.net-panel-anchor--end {
+		right: 0;
+	}
+
+	.net-panel {
+		padding: var(--space-3);
+		/* Safe default: full opacity so a no-JS visitor (or one whose script
+		   has not attached yet) always sees the content the instant <details>
+		   opens natively. Once JS confirms it is running (.js-ready on the
+		   ancestor), this drops to 0 and WAAPI in the <script> above takes
+		   over the open/close transition entirely. */
+		opacity: 1;
+	}
+
+	.js-ready .net-panel {
+		opacity: 0;
+	}
+
+	.net-panel-desc {
+		font-size: 0.85rem;
+		color: var(--color-text);
+		margin: 0;
+	}
+
+	.net-tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-2);
+		margin: 0;
+		padding: 0;
+	}
+
+	.net-tag {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 0.68rem;
+		padding: 3px 8px;
+		border: 1px solid var(--glass-border);
+		border-radius: var(--radius);
+		color: var(--color-text-muted);
+	}
+
+	.net-tag-icon {
+		width: 12px;
+		height: 12px;
+		flex: none;
+		fill: currentColor;
+	}
+
+	.net-panel-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		margin-top: var(--space-2);
+		font-size: 0.72rem;
+		color: var(--color-accent-small);
+		border-bottom: 1px solid transparent;
+		transition: border-color var(--transition-fast);
+	}
+
+	.net-panel-link:hover,
+	.net-panel-link:focus-visible {
+		border-color: var(--color-accent-small);
+	}
+
+	/* ---- reveal-on-scroll, matching the rest of the site ---- */
+	.fade-up {
+		opacity: 0;
+		transform: translateY(18px) scale(0.97);
+		transition:
+			opacity var(--duration-panel-open) var(--ease-spring),
+			transform var(--duration-panel-open) var(--ease-spring);
+		transition-delay: calc(var(--stagger, 0) * 70ms);
+	}
+
+	.fade-up.is-visible {
+		opacity: 1;
+		transform: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.fade-up {
+			transition: opacity 150ms var(--ease-standard);
+			transition-delay: 0ms;
+			transform: none;
+		}
+	}
+
+	/* ---- compact layout: stack the layers, drop the mesh entirely ---- */
+	@media (max-width: 760px) {
+		.net-edges {
+			display: none;
+		}
+
+		.net-columns {
+			flex-direction: column;
+			min-height: 0;
+			gap: var(--space-5);
+		}
+
+		.net-column {
+			flex: none;
+			flex-direction: row;
+			flex-wrap: wrap;
+			justify-content: flex-start;
+			align-items: flex-start;
+			gap: var(--space-2);
+		}
+
+		.net-panel-anchor,
+		.net-panel-anchor--start,
+		.net-panel-anchor--center,
+		.net-panel-anchor--end {
+			position: static;
+			left: auto;
+			right: auto;
+			transform: none;
+			width: 100%;
+			max-width: 100%;
+			margin-top: var(--space-2);
+		}
+	}
+</style>
