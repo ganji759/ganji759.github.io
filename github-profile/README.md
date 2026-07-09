@@ -10,11 +10,11 @@
 
 ---
 
-I'm an **AI/ML Engineer Intern at NEOTEX.ai** (Brussels, remote), where I ship OpenAI/Gemini-powered features to production — from optimizing serving latency for the Halisi Livestock mobile app to building diffusion-based synthetic-data and vision-language pipelines. I'm also a **PyTorch Ambassador** with the Linux Foundation, organizing deep-learning events across Sub-Saharan Africa and contributing to the PyTorch/ExecuTorch open-source ecosystem.
+I'm an **AI/ML Engineer Intern at NEOTEX.ai** (Brussels, remote), where I ship OpenAI/Gemini-powered features to production: from optimizing serving latency for the Halisi Livestock mobile app to building diffusion-based synthetic-data and vision-language pipelines. I'm also a **PyTorch Ambassador** with the Linux Foundation, organizing deep-learning events across Sub-Saharan Africa and contributing to the PyTorch/ExecuTorch open-source ecosystem.
 
-My background is in **mechanical engineering** (BSc, Distinction) — that foundation still shows up in how I approach systems, physics, and hardware-aware ML. Today my work centers on **multi-agent LLM systems, computer vision, geospatial ML, and physics-informed neural networks**, with published research bridging the two worlds.
+My background is in **mechanical engineering** (BSc, Distinction). That foundation still shows up in how I approach systems, physics, and hardware-aware ML. Today my work centers on **multi-agent LLM systems, computer vision, geospatial ML, and physics-informed neural networks**, with published research bridging the two worlds.
 
-- 🔬 **Published research:** *Development of a Thermoacoustically-Driven Thermoacoustic Refrigerator* (2025, peer-reviewed) — 70% Carnot efficiency with zero-GWP working gases, validated through computational modeling.
+- 🔬 **Published research:** *Development of a Thermoacoustically-Driven Thermoacoustic Refrigerator* (2025, peer-reviewed): 70% Carnot efficiency with zero-GWP working gases, validated through computational modeling.
 - 🌍 **Community:** Organiser of **Deep Learning IndabaX DRC**, growing the AI ecosystem across Central & East Africa.
 - 🧠 **Currently exploring:** agentic architectures, on-device inference with ExecuTorch, and satellite-imagery ML for climate resilience.
 - 📍 Based in Kampala, Uganda (EAT).
@@ -25,11 +25,11 @@ My background is in **mechanical engineering** (BSc, Distinction) — that found
 
 | Project | What it does | Stack |
 |---|---|---|
-| **[HERON — job-ai-screener](https://github.com/ganji759/job-ai-screener)** | *Hiring Evaluation & Ranking for Optimized Networks.* AI hiring platform screening 500+ resumes/minute across 5 weighted dimensions — cut hiring from 2 weeks to 1 day. [Live demo](https://ai-hr-pi.vercel.app/) | Next.js · Fastify · Gemini · MongoDB Atlas · Redis/BullMQ · MCP |
-| **[Shamba AI — Smartagro](https://github.com/ganji759/Smartagro)** | Multilingual agricultural advisory for East African smallholders — photograph a sick crop, get instant diagnosis + local-language advice. [Live app](https://shamba-ai-500291060983.us-west1.run.app/) | Gemini · Vertex AI · Cloud Vision · Firebase |
-| **[Flood Prediction from Satellite Imagery](https://github.com/ganji759/Flood-Prediction-Using-Machine-Learning)** | Segmentation ensemble (ResNet, DenseNet, ViT) on Sentinel-1/2 imagery for Kinshasa — 95%+ flood-detection accuracy. Built for an IndabaX DRC workshop. | PyTorch · AWS S3 · QGIS · Sentinel |
-| **[PINNs Workshop with PyTorch](https://github.com/ganji759/Worshop-on-PINNs-with-PyTorch)** | Hands-on workshop building a Physics-Informed Neural Network from scratch — autograd-based ODE residuals and physics + data loss balancing. | PyTorch · autograd · NumPy |
-| **[career-ops](https://github.com/ganji759/career-ops)** | AI-powered job-search automation — personalized and extended from an open-source base, with a custom scoring system and a daily application-prep pipeline that stages review-ready packages. | Claude Code · Python · Task Scheduler |
+| **[HERON: job-ai-screener](https://github.com/ganji759/job-ai-screener)** | *Hiring Evaluation & Ranking for Optimized Networks.* AI hiring platform screening 500+ resumes/minute across 5 weighted dimensions; cut hiring from 2 weeks to 1 day. [Live demo](https://ai-hr-pi.vercel.app/) | Next.js · Fastify · Gemini · MongoDB Atlas · Redis/BullMQ · MCP |
+| **[Shamba AI: Smartagro](https://github.com/ganji759/Smartagro)** | Multilingual agricultural advisory for East African smallholders: photograph a sick crop, get instant diagnosis + local-language advice. [Live app](https://shamba-ai-500291060983.us-west1.run.app/) | Gemini · Vertex AI · Cloud Vision · Firebase |
+| **[Flood Prediction from Satellite Imagery](https://github.com/ganji759/Flood-Prediction-Using-Machine-Learning)** | Segmentation ensemble (ResNet, DenseNet, ViT) on Sentinel-1/2 imagery for Kinshasa; 95%+ flood-detection accuracy. Built for an IndabaX DRC workshop. | PyTorch · AWS S3 · QGIS · Sentinel |
+| **[PINNs Workshop with PyTorch](https://github.com/ganji759/Worshop-on-PINNs-with-PyTorch)** | Hands-on workshop building a Physics-Informed Neural Network from scratch: autograd-based ODE residuals and physics + data loss balancing. | PyTorch · autograd · NumPy |
+| **[career-ops](https://github.com/ganji759/career-ops)** | AI-powered job-search automation, personalized and extended from an open-source base, with a custom scoring system and a daily application-prep pipeline that stages review-ready packages. | Claude Code · Python · Task Scheduler |
 
 ---
 

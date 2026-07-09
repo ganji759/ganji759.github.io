@@ -1,6 +1,6 @@
 // Project data for the Projects section.
 // Ground truth: RESEARCH_DOSSIER.md. Do not add links, stats, or claims that
-// aren't written there — private/unpublished repos get a badge, not a URL.
+// aren't written there: private/unpublished repos get a badge, not a URL.
 
 export interface ProjectMetric {
 	/** The number, stated flatly. e.g. "165", "95%+", "13 → 1" */
@@ -33,7 +33,7 @@ export interface Project {
 	metric?: ProjectMetric;
 	/** Wide "featured" card treatment vs standard grid card. */
 	featured?: boolean;
-	/** Actual state of the repo — drives whether a badge or a link renders. */
+	/** Actual state of the repo: drives whether a badge or a link renders. */
 	repoStatus: ProjectRepoStatus;
 	/** Shown instead of a dead link when there's nothing public to point to. */
 	badge?: string;
@@ -68,7 +68,7 @@ export const projects: Project[] = [
 		title: 'Hodari',
 		tagline: 'A multi-agent tourist assistant for the 2026 FIFA World Cup, built on Google ADK.',
 		description: [
-			'Four agents — planner, itinerary, preferences, maps — coordinate through Google ADK, running Gemini 2.5 Flash on Vertex AI.',
+			'Four agents (planner, itinerary, preferences, maps) coordinate through Google ADK, running Gemini 2.5 Flash on Vertex AI.',
 			'SSE streams progress events, cutting perceived latency from about 147 seconds of silence to real-time feedback.',
 			'Atlas Vector Search matches user preferences; an agent-driven map_control tool operates the map UI directly.',
 			'Google, GitHub, and email OAuth for sign-in; deployed on Google Cloud Run.',
@@ -86,7 +86,7 @@ export const projects: Project[] = [
 		featured: true,
 		repoStatus: 'private',
 		attribution:
-			'5-person team project — I own the AI agent core and design system. Forked from upstream Jocos12/Tourist-AI-Agent-.',
+			'5-person team project: I own the AI agent core and design system. Forked from upstream Jocos12/Tourist-AI-Agent-.',
 		links: {
 			live: 'https://hodari-frontend-377773225771.us-central1.run.app',
 		},
@@ -98,21 +98,21 @@ export const projects: Project[] = [
 		description: [
 			'CDSE OAuth pulls raw Sentinel-2 bands; the pipeline builds Cloud-Optimized GeoTIFFs and computes NDVI, NDWI, and EVI.',
 			'Open-Meteo weather data enriches each scene; PostGIS, MongoDB, and Azure Blob persist the results.',
-			'Prefect flows orchestrate idempotent scene ingestion — a re-run never double-processes a scene.',
+			'Prefect flows orchestrate idempotent scene ingestion; a re-run never double-processes a scene.',
 			'Full Docker Compose stack (PostGIS, MongoDB, Azurite, Prefect UI) for local dev. Validated on Kigali and Naivasha AOIs.',
 		],
 		tags: ['Sentinel-2', 'Prefect', 'PostGIS', 'MongoDB', 'Azure Blob', 'Open-Meteo', 'Docker Compose'],
 		metric: { value: '165', label: 'tests passing' },
 		featured: true,
 		repoStatus: 'unpublished',
-		badge: 'Private repo — code on request',
+		badge: 'Private repo - code on request',
 		links: {},
 	},
 	{
 		slug: 'shamba-ai',
 		title: 'Shamba AI',
 		tagline:
-			'Photograph a sick crop, get a diagnosis and local-language advice — built for East African smallholder farmers.',
+			'Photograph a sick crop, get a diagnosis and local-language advice, built for East African smallholder farmers.',
 		description: [
 			'Multilingual agricultural advisory agent for smallholder farmers across East Africa.',
 			"Google Cloud Vision API reads the crop photo; Gemini and Vertex AI generate a diagnosis and advice in the farmer's language.",
@@ -162,7 +162,7 @@ export const projects: Project[] = [
 		title: 'career-ops',
 		tagline: 'A personalized, extended fork of an open-source Claude-Code job-search pipeline.',
 		description: [
-			'Customized the scoring system and portal list on top of an open-source base — not built from scratch.',
+			'Customized the scoring system and portal list on top of an open-source base; not built from scratch.',
 			'Built a daily-apply-prep automation: Windows Task Scheduler stages up to 3 review-ready application packages every morning. It never auto-submits.',
 		],
 		tags: ['Claude Code', 'Automation', 'Windows Task Scheduler'],
@@ -199,7 +199,7 @@ export const projects: Project[] = [
 		tags: ['YOLOv26', 'ByteTrack', 'BoT-SORT', 'Roboflow', 'Computer Vision'],
 		metric: { value: '100%', label: 'counting accuracy on test video' },
 		repoStatus: 'public',
-		attribution: 'Built on a forked template — the detection and counting logic is original.',
+		attribution: 'Built on a forked template; the detection and counting logic is original.',
 		links: {
 			code: 'https://github.com/ganji759/YOLOv26-Smart-Inventor-Counter',
 		},
@@ -216,7 +216,7 @@ export const projects: Project[] = [
 		],
 		tags: ['QLoRA', 'Qwen2.5-7B', 'NF4', 'ROUGE', 'LLM-judge'],
 		repoStatus: 'private',
-		badge: 'Private repo — code on request',
+		badge: 'Private repo - code on request',
 		links: {},
 	},
 	{
@@ -226,11 +226,11 @@ export const projects: Project[] = [
 		description: [
 			"YOLO11 exported to ExecuTorch's .pte format for on-device Android inference.",
 			'Custom NMS post-processing runs on-device; quantization and pruning keep the mobile footprint small.',
-			'No cloud dependency and no server-side inference cost — the model runs fully offline.',
+			'No cloud dependency and no server-side inference cost; the model runs fully offline.',
 		],
 		tags: ['YOLO11', 'ExecuTorch', 'Android', 'Quantization', 'NMS'],
 		repoStatus: 'private',
-		badge: 'Private repo — code on request',
+		badge: 'Private repo - code on request',
 		links: {},
 	},
 	{
@@ -239,11 +239,11 @@ export const projects: Project[] = [
 		tagline: "A competition entry for Zindi's GeoAI Aquaculture Ponds challenge.",
 		description: [
 			"Entry to Zindi's GeoAI Aquaculture Ponds competition.",
-			'Not published on GitHub — referenced here by name only.',
+			'Not published on GitHub; referenced here by name only.',
 		],
 		tags: ['GeoAI', 'Zindi'],
 		repoStatus: 'unpublished',
-		badge: 'Case study — not published',
+		badge: 'Case study - not published',
 		links: {},
 	},
 ];
