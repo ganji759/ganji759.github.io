@@ -19,20 +19,20 @@ const awards = [
 ---
 
 <section id="achievements" class="achievements-section section container">
-	<p class="mono eyebrow fade-up">AWARDS &amp; CERTIFICATIONS</p>
-	<h2 class="fade-up">Awards &amp; Certifications</h2>
-	<p class="achievements-intro fade-up">
+	<p class="mono eyebrow fade-up" style="--stagger: 0">AWARDS &amp; CERTIFICATIONS</p>
+	<h2 class="fade-up" style="--stagger: 1">Awards &amp; Certifications</h2>
+	<p class="achievements-intro fade-up" style="--stagger: 2">
 		Badges from programs I've completed, and results from competitions where the work had
 		to hold up against a clock and a judge.
 	</p>
 
 	<div class="achievements-grid">
-		<div class="achievements-col fade-up">
+		<div class="achievements-col fade-up" style="--stagger: 3">
 			<h3 class="mono col-heading">Certifications</h3>
 			<ul role="list" class="badge-list">
 				{
 					certifications.map((cert) => (
-						<li class="badge">
+						<li class="badge glass glass-node">
 							<span class="badge-name">{cert.name}</span>
 							<span class="mono badge-org">{cert.org}</span>
 						</li>
@@ -41,7 +41,7 @@ const awards = [
 			</ul>
 		</div>
 
-		<div class="achievements-col fade-up">
+		<div class="achievements-col fade-up" style="--stagger: 4">
 			<h3 class="mono col-heading">Awards</h3>
 			<ul role="list" class="award-list">
 				{
@@ -115,9 +115,6 @@ const awards = [
 		align-items: baseline;
 		gap: var(--space-1) var(--space-2);
 		padding: var(--space-1) var(--space-2);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
-		background-color: var(--color-surface);
 	}
 
 	.badge-name {
@@ -136,7 +133,7 @@ const awards = [
 		align-items: baseline;
 		gap: var(--space-2);
 		padding-block: var(--space-1);
-		border-bottom: 1px solid var(--color-border);
+		border-bottom: 1px solid var(--glass-border);
 	}
 
 	.award-item:last-child {
@@ -146,10 +143,16 @@ const awards = [
 	.award-item::before {
 		content: '';
 		flex: none;
-		width: 6px;
-		height: 6px;
+		width: 8px;
+		height: 8px;
 		margin-top: 6px;
-		background-color: var(--color-accent-alt);
+		border-radius: 50%;
+		background: radial-gradient(
+			circle at 35% 30%,
+			rgba(255, 255, 255, 0.4),
+			rgba(var(--glass-tint-sage-rgb), 0.9) 65%
+		);
+		box-shadow: var(--node-glow-sage);
 	}
 
 	.award-year {
@@ -162,19 +165,28 @@ const awards = [
 		color: var(--color-text);
 	}
 
-	/* Scroll-triggered fade-up (12px, 300ms, once). Respects prefers-reduced-motion via
-	   the global universal transition-duration override in global.css. */
+	/* Scroll-triggered reveal: springy translate+scale in, per-item stagger via
+	   --stagger. Respects prefers-reduced-motion below (opacity-only, no delay). */
 	.fade-up {
 		opacity: 0;
-		transform: translateY(12px);
+		transform: translateY(18px) scale(0.97);
 		transition:
-			opacity var(--transition-base),
-			transform var(--transition-base);
+			opacity var(--duration-panel-open) var(--ease-spring),
+			transform var(--duration-panel-open) var(--ease-spring);
+		transition-delay: calc(var(--stagger, 0) * 70ms);
 	}
 
 	.fade-up.is-visible {
 		opacity: 1;
-		transform: translateY(0);
+		transform: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.fade-up {
+			transition: opacity 150ms var(--ease-standard);
+			transition-delay: 0ms;
+			transform: none;
+		}
 	}
 </style>
 

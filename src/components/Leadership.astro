@@ -5,16 +5,16 @@
 ---
 
 <section id="community" class="leadership-section section container">
-	<p class="mono eyebrow fade-up">06 / COMMUNITY &amp; LEADERSHIP</p>
-	<h2 class="fade-up">Community &amp; Leadership</h2>
-	<p class="leadership-intro fade-up">
+	<p class="mono eyebrow fade-up" style="--stagger: 0">06 / COMMUNITY &amp; LEADERSHIP</p>
+	<h2 class="fade-up" style="--stagger: 1">Community &amp; Leadership</h2>
+	<p class="leadership-intro fade-up" style="--stagger: 2">
 		I organize events and teach CAD and Python to engineers who are usually simulating the
 		same systems I used to repair. The community work runs alongside the AI work, not
 		instead of it.
 	</p>
 
 	<div class="timeline">
-		<div class="timeline-item fade-up">
+		<div class="timeline-item glass fade-up" style="--stagger: 3">
 			<p class="mono timeline-date">FEB 2025 - PRESENT</p>
 			<h3 class="timeline-role">Organizer, Deep Learning IndabaX DRC</h3>
 			<ul role="list" class="timeline-bullets">
@@ -30,7 +30,7 @@
 			</ul>
 		</div>
 
-		<div class="timeline-item fade-up">
+		<div class="timeline-item glass fade-up" style="--stagger: 4">
 			<p class="mono timeline-date">DEC 2023 - NOV 2024</p>
 			<h3 class="timeline-role">
 				President, Mechanical Engineering Club (NEXT GEARS), Mapon University
@@ -44,7 +44,7 @@
 			</ul>
 		</div>
 
-		<div class="timeline-item fade-up">
+		<div class="timeline-item glass fade-up" style="--stagger: 5">
 			<p class="mono timeline-date">NOV 2022 - NOV 2023</p>
 			<h3 class="timeline-role">
 				Vice President, Mechanical Engineering Club (NEXT GEARS), Mapon University
@@ -105,16 +105,37 @@
 
 	.timeline-item {
 		position: relative;
+		padding: var(--space-3) var(--space-4);
 	}
 
 	.timeline-item::before {
 		content: '';
 		position: absolute;
 		left: calc(-1 * var(--space-4) - 3px);
-		top: 5px;
-		width: var(--space-1);
-		height: var(--space-1);
-		background-color: var(--color-accent-alt);
+		top: calc(var(--space-3) + 5px);
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		background: radial-gradient(
+			circle at 35% 30%,
+			rgba(255, 255, 255, 0.4),
+			rgba(var(--glass-tint-sage-rgb), 0.9) 65%
+		);
+		border: 1px solid var(--glass-border-hover);
+		box-shadow:
+			0 0 0 4px rgba(var(--glass-tint-sage-rgb), 0.14),
+			var(--node-glow-sage);
+		transition:
+			transform var(--duration-hover) var(--ease-spring),
+			box-shadow var(--duration-hover) var(--ease-standard);
+	}
+
+	.timeline-item:hover::before,
+	.timeline-item:focus-within::before {
+		transform: scale(1.25);
+		box-shadow:
+			0 0 0 6px rgba(var(--glass-tint-sage-rgb), 0.2),
+			var(--node-glow-sage);
 	}
 
 	.timeline-date {
@@ -158,24 +179,47 @@
 			gap: var(--space-4);
 		}
 
+		.timeline-item {
+			padding: var(--space-2) var(--space-3);
+		}
+
 		.timeline-item::before {
 			left: calc(-1 * var(--space-3) - 3px);
+			top: calc(var(--space-2) + 5px);
 		}
 	}
 
-	/* Scroll-triggered fade-up (12px, 300ms, once). Respects prefers-reduced-motion via
-	   the global universal transition-duration override in global.css. */
+	/* Scroll-triggered reveal: springy translate+scale in, per-item stagger via
+	   --stagger. Respects prefers-reduced-motion below (opacity-only, no delay). */
 	.fade-up {
 		opacity: 0;
-		transform: translateY(12px);
+		transform: translateY(18px) scale(0.97);
 		transition:
-			opacity var(--transition-base),
-			transform var(--transition-base);
+			opacity var(--duration-panel-open) var(--ease-spring),
+			transform var(--duration-panel-open) var(--ease-spring);
+		transition-delay: calc(var(--stagger, 0) * 70ms);
 	}
 
 	.fade-up.is-visible {
 		opacity: 1;
-		transform: translateY(0);
+		transform: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.fade-up {
+			transition: opacity 150ms var(--ease-standard);
+			transition-delay: 0ms;
+			transform: none;
+		}
+
+		.timeline-item::before {
+			transition: box-shadow var(--duration-edge) var(--ease-standard);
+		}
+
+		.timeline-item:hover::before,
+		.timeline-item:focus-within::before {
+			transform: none;
+		}
 	}
 </style>
 

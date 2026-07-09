@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import AmbientBackground from '../components/AmbientBackground.astro';
 
 interface Props {
 	title?: string;
@@ -64,6 +65,8 @@ const socialImageURL = new URL('/social-card.png', Astro.site);
 		<meta name="twitter:image" content={socialImageURL} />
 	</head>
 	<body>
+		<AmbientBackground />
+
 		<header class="site-header">
 			<nav class="nav container">
 				<a class="nav-brand mono" href="#top">PM</a>

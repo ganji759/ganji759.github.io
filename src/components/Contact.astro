@@ -9,10 +9,10 @@ const contactLinks = [
 ---
 
 <section id="contact" class="contact-section section container">
-	<p class="mono eyebrow fade-up">07 / Contact</p>
+	<p class="mono eyebrow fade-up" style="--stagger: 0">07 / Contact</p>
 
-	<div class="contact-grid">
-		<div class="contact-primary fade-up">
+	<div class="contact-grid glass">
+		<div class="contact-primary fade-up" style="--stagger: 1">
 			<h2>Open to AI/ML engineering roles.</h2>
 			<p>
 				I'm looking for AI/ML engineering roles: production LLM systems, computer vision, or
@@ -30,7 +30,7 @@ const contactLinks = [
 			</div>
 		</div>
 
-		<div class="contact-links-col fade-up">
+		<div class="contact-links-col fade-up" style="--stagger: 2">
 			<p class="mono meta-label">Elsewhere</p>
 			<ul role="list" class="contact-links">
 				{
@@ -66,6 +66,7 @@ const contactLinks = [
 		grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
 		gap: var(--space-6);
 		align-items: start;
+		padding: var(--space-5);
 	}
 
 	.contact-primary h2 {
@@ -156,27 +157,37 @@ const contactLinks = [
 		.contact-grid {
 			grid-template-columns: 1fr;
 			gap: var(--space-4);
+			padding: var(--space-4);
 		}
 
 		.contact-links-col {
-			border-top: 1px solid var(--color-border);
+			border-top: 1px solid var(--glass-border);
 			padding-block-start: var(--space-3);
 		}
 	}
 
-	/* Scroll-triggered fade-up (12px, 300ms, once). prefers-reduced-motion is handled
-	   globally in global.css by zeroing transition durations. */
+	/* Scroll-triggered reveal: springy translate+scale in, per-item stagger via
+	   --stagger. Reduced motion below drops to an opacity-only fade with no delay. */
 	.fade-up {
 		opacity: 0;
-		transform: translateY(12px);
+		transform: translateY(18px) scale(0.97);
 		transition:
-			opacity var(--transition-base),
-			transform var(--transition-base);
+			opacity var(--duration-panel-open) var(--ease-spring),
+			transform var(--duration-panel-open) var(--ease-spring);
+		transition-delay: calc(var(--stagger, 0) * 70ms);
 	}
 
 	.fade-up.is-visible {
 		opacity: 1;
-		transform: translateY(0);
+		transform: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.fade-up {
+			transition: opacity 150ms var(--ease-standard);
+			transition-delay: 0ms;
+			transform: none;
+		}
 	}
 </style>
 

@@ -71,10 +71,10 @@ const experience = [
 
 	<ol role="list" class="timeline">
 		{
-			experience.map((item) => (
-				<li class="timeline-item fade-up">
+			experience.map((item, index) => (
+				<li class="timeline-item fade-up" style={`--stagger: ${index}`}>
 					<span class="timeline-node" aria-hidden="true" />
-					<div class="timeline-body">
+					<div class="timeline-body glass">
 						<p class="mono timeline-date">
 							{item.dateStart} - {item.dateEnd}
 						</p>
@@ -154,13 +154,37 @@ const experience = [
 		border-left-color: transparent;
 	}
 
+	.timeline-body {
+		padding: var(--space-3) var(--space-4);
+	}
+
 	.timeline-node {
 		position: absolute;
-		left: -5px;
-		top: 4px;
-		width: 8px;
-		height: 8px;
-		background-color: var(--color-accent-alt);
+		left: -8px;
+		top: 2px;
+		width: 14px;
+		height: 14px;
+		border-radius: 50%;
+		background: radial-gradient(
+			circle at 35% 30%,
+			rgba(255, 255, 255, 0.4),
+			rgba(var(--glass-tint-sage-rgb), 0.9) 65%
+		);
+		border: 1px solid var(--glass-border-hover);
+		box-shadow:
+			0 0 0 4px rgba(var(--glass-tint-sage-rgb), 0.14),
+			var(--node-glow-sage);
+		transition:
+			transform var(--duration-hover) var(--ease-spring),
+			box-shadow var(--duration-hover) var(--ease-standard);
+	}
+
+	.timeline-item:hover .timeline-node,
+	.timeline-item:focus-within .timeline-node {
+		transform: scale(1.25);
+		box-shadow:
+			0 0 0 6px rgba(var(--glass-tint-sage-rgb), 0.2),
+			var(--node-glow-sage);
 	}
 
 	.timeline-date {
@@ -207,15 +231,16 @@ const experience = [
 
 	.fade-up {
 		opacity: 0;
-		transform: translateY(12px);
+		transform: translateY(18px) scale(0.97);
 		transition:
-			opacity var(--transition-base),
-			transform var(--transition-base);
+			opacity var(--duration-panel-open) var(--ease-spring),
+			transform var(--duration-panel-open) var(--ease-spring);
+		transition-delay: calc(var(--stagger, 0) * 70ms);
 	}
 
 	.fade-up.is-visible {
 		opacity: 1;
-		transform: translateY(0);
+		transform: none;
 	}
 
 	@media (max-width: 640px) {
@@ -224,8 +249,29 @@ const experience = [
 			padding-bottom: var(--space-5);
 		}
 
+		.timeline-body {
+			padding: var(--space-2) var(--space-3);
+		}
+
 		.timeline-node {
-			left: -5px;
+			left: -8px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.fade-up {
+			transition: opacity 150ms var(--ease-standard);
+			transition-delay: 0ms;
+			transform: none;
+		}
+
+		.timeline-node {
+			transition: box-shadow var(--duration-edge) var(--ease-standard);
+		}
+
+		.timeline-item:hover .timeline-node,
+		.timeline-item:focus-within .timeline-node {
+			transform: none;
 		}
 	}
 </style>

@@ -5,9 +5,9 @@
 ---
 
 <section id="research" class="research-section section container">
-	<p class="mono eyebrow fade-up">05 / RESEARCH</p>
-	<h2 class="fade-up">Research</h2>
-	<p class="research-intro fade-up">
+	<p class="mono eyebrow fade-up" style="--stagger: 0">05 / RESEARCH</p>
+	<h2 class="fade-up" style="--stagger: 1">Research</h2>
+	<p class="research-intro fade-up" style="--stagger: 2">
 		Before I wrote production code, I repaired the machines other engineers only simulate.
 		Both entries below trace back to that background: one is a physical cooling cycle I
 		helped design and validate, the other is its computational counterpart, modeled in
@@ -15,7 +15,7 @@
 	</p>
 
 	<div class="citations">
-		<article class="citation fade-up">
+		<article class="citation glass fade-up" style="--stagger: 3">
 			<h3 class="citation-title">
 				Development of a Thermoacoustically-Driven Thermoacoustic Refrigerator
 			</h3>
@@ -34,11 +34,11 @@
 			</p>
 		</article>
 
-		<div class="citation-link fade-up" aria-hidden="true">
+		<div class="citation-link fade-up" style="--stagger: 4" aria-hidden="true">
 			<span class="mono">↳ extends into</span>
 		</div>
 
-		<article class="citation fade-up">
+		<article class="citation glass fade-up" style="--stagger: 5">
 			<h3 class="citation-title">Physics-Informed ML in Thermoacoustics</h3>
 			<p class="mono citation-meta">
 				<span>PINNS</span>
@@ -54,7 +54,7 @@
 				converge, which is useful in a field where every data point comes off a physical rig, not
 				a database.
 			</p>
-			<p class="mono citation-badge">CODE PRIVATE - DETAILS ON REQUEST</p>
+			<p class="mono citation-badge glass glass-node">CODE PRIVATE - DETAILS ON REQUEST</p>
 		</article>
 	</div>
 </section>
@@ -92,9 +92,7 @@
 	}
 
 	.citation {
-		border-left: 2px solid var(--color-border);
-		padding-left: var(--space-3);
-		padding-block: var(--space-1) var(--space-2);
+		padding: var(--space-4);
 	}
 
 	.citation-title {
@@ -134,14 +132,11 @@
 		display: inline-block;
 		margin-top: var(--space-2);
 		padding: 4px var(--space-2);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
 		font-size: 0.72rem;
-		background-color: var(--color-surface);
 	}
 
 	.citation-link {
-		border-left: 2px solid var(--color-border);
+		border-left: 2px solid var(--glass-border);
 		padding-left: var(--space-3);
 		padding-block: var(--space-1);
 	}
@@ -151,25 +146,37 @@
 	}
 
 	@media (max-width: 640px) {
-		.citation,
+		.citation {
+			padding: var(--space-3);
+		}
+
 		.citation-link {
 			padding-left: var(--space-2);
 		}
 	}
 
-	/* Scroll-triggered fade-up (12px, 300ms, once). Respects prefers-reduced-motion via
-	   the global universal transition-duration override in global.css. */
+	/* Scroll-triggered reveal: springy translate+scale in, per-item stagger via
+	   --stagger. Respects prefers-reduced-motion below (opacity-only, no delay). */
 	.fade-up {
 		opacity: 0;
-		transform: translateY(12px);
+		transform: translateY(18px) scale(0.97);
 		transition:
-			opacity var(--transition-base),
-			transform var(--transition-base);
+			opacity var(--duration-panel-open) var(--ease-spring),
+			transform var(--duration-panel-open) var(--ease-spring);
+		transition-delay: calc(var(--stagger, 0) * 70ms);
 	}
 
 	.fade-up.is-visible {
 		opacity: 1;
-		transform: translateY(0);
+		transform: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.fade-up {
+			transition: opacity 150ms var(--ease-standard);
+			transition-delay: 0ms;
+			transform: none;
+		}
 	}
 </style>
 
