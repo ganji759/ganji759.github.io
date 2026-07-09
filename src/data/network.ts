@@ -21,6 +21,13 @@ export interface NetworkNode {
 	description?: string;
 	/** Skill tags shown in the node's panel (hidden nodes only). */
 	tags?: string[];
+	/**
+	 * Short, real content snippets shown in output-node panels (title/metric
+	 * pairs pulled straight from projects.ts, Research.astro, and
+	 * Leadership.astro) so exploring the diagram resolves into actual payload
+	 * instead of a bare "see the X this feeds into" + link.
+	 */
+	highlights?: string[];
 	/** In-page anchor the node's panel links to (output/cta nodes only). */
 	href?: string;
 }
@@ -60,21 +67,34 @@ export const outputNodes: NetworkNode[] = [
 		id: 'output-projects',
 		layer: 'output',
 		label: 'Projects',
-		description: 'See the projects this feeds into.',
+		description: 'Where the skills above ship as real systems.',
+		highlights: [
+			'HERON: screens 500+ resumes a minute, cuts hiring from 2 weeks to 1 day.',
+			'Hodari: 5-person multi-agent tourist assistant for the 2026 FIFA World Cup.',
+			'Shamba AI: crop-disease diagnosis and advice for East African smallholder farmers.',
+		],
 		href: '#projects',
 	},
 	{
 		id: 'output-research',
 		layer: 'output',
 		label: 'Research',
-		description: 'See the research and publications this feeds into.',
+		description: 'Where the physics-informed and mechanical background surfaces as published work.',
+		highlights: [
+			'Thermoacoustically-driven refrigerator: peer-reviewed, 70% Carnot efficiency, zero-GWP gases.',
+			'Physics-Informed ML in Thermoacoustics: its PyTorch PINN computational counterpart.',
+		],
 		href: '#research',
 	},
 	{
 		id: 'output-community',
 		layer: 'output',
 		label: 'Community',
-		description: 'See the community organizing and leadership this feeds into.',
+		description: 'Where the practice gets taught back to other engineers.',
+		highlights: [
+			'Organizer, Deep Learning IndabaX DRC (Feb 2025 - Present).',
+			'President, then Vice President, Mechanical Engineering Club, Mapon University.',
+		],
 		href: '#community',
 	},
 	{

@@ -9,7 +9,7 @@
 	<p class="mono about-tagline">MECHANICAL ENGINEERING &rarr; AI/ML &middot; KAMPALA, UG (EAT)</p>
 
 	<div class="about-copy">
-		<p class="fade-up">
+		<p class="fade-up" style="--stagger: 0">
 			I'm Pacifique Mugisho, an AI/ML engineer based in Kampala. I trained as a
 			mechanical engineer first, and spent my internships elbow-deep in diesel
 			engines and hydraulics on Caterpillar heavy equipment, the machines
@@ -17,7 +17,7 @@
 			came from: instrument the system before you claim anything about it,
 			measure the result, don't ship what you haven't validated.
 		</p>
-		<p class="fade-up">
+		<p class="fade-up" style="--stagger: 1">
 			I carry those habits into AI work now: multi-agent LLM systems, computer
 			vision on satellite and industrial imagery, physics-informed neural
 			networks that fold conservation laws into the loss function instead of
@@ -88,17 +88,27 @@
 		color: var(--color-text);
 	}
 
+	/* Scroll-triggered reveal, same recipe as every other section. */
 	.fade-up {
 		opacity: 0;
-		transform: translateY(12px);
+		transform: translateY(18px) scale(0.97);
 		transition:
-			opacity var(--transition-base),
-			transform var(--transition-base);
+			opacity var(--duration-panel-open) var(--ease-spring),
+			transform var(--duration-panel-open) var(--ease-spring);
+		transition-delay: calc(var(--stagger, 0) * 70ms);
 	}
 
 	.fade-up.is-visible {
 		opacity: 1;
-		transform: translateY(0);
+		transform: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.fade-up {
+			transition: opacity 150ms var(--ease-standard);
+			transition-delay: 0ms;
+			transform: none;
+		}
 	}
 
 	@media (max-width: 640px) {

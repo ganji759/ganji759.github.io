@@ -1,10 +1,10 @@
 ---
 /*
   Reusable "aurora over terrain" ambient background.
-  Foundation only: this component is not wired into Layout.astro or any page
-  yet, that placement decision belongs to the agents doing the visual
-  refactor. Drop <AmbientBackground /> once, anywhere in the document body,
-  it is fixed/z-index:-1 so it always sits behind .glass surfaces.
+  Mounted once in Layout.astro (body, before the header). Drop
+  <AmbientBackground /> anywhere else in the document body if it is ever
+  needed elsewhere; it is fixed/z-index:-1 so it always sits behind .glass
+  surfaces.
 
   Pure CSS: 3 blurred blob layers (.backdrop-blob) drift on independent
   70s/90s/110s loops (see global.css), plus the existing hero topographic

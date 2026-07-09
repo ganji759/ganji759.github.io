@@ -7,7 +7,7 @@ const standardProjects = projects.filter((project) => !project.featured);
 ---
 
 <section id="projects" class="projects-section section container">
-	<header class="section-header" data-animate>
+	<header class="section-header fade-up" style="--stagger: 0">
 		<p class="mono section-eyebrow">04 / PROJECTS</p>
 		<h2>Projects</h2>
 		<p class="section-sub">
@@ -17,17 +17,21 @@ const standardProjects = projects.filter((project) => !project.featured);
 	</header>
 
 	<div class="featured-list">
-		{featuredProjects.map((project) => <ProjectCard project={project} featured />)}
+		{featuredProjects.map((project, index) => (
+			<ProjectCard project={project} featured index={index + 1} />
+		))}
 	</div>
 
 	<div class="projects-grid">
-		{standardProjects.map((project) => <ProjectCard project={project} />)}
+		{standardProjects.map((project, index) => (
+			<ProjectCard project={project} index={featuredProjects.length + index + 1} />
+		))}
 	</div>
 </section>
 
 <noscript>
 	<style>
-		#projects [data-animate] {
+		#projects .fade-up {
 			opacity: 1 !important;
 			transform: none !important;
 		}
@@ -35,7 +39,7 @@ const standardProjects = projects.filter((project) => !project.featured);
 </noscript>
 
 <script>
-	const animatedEls = document.querySelectorAll('#projects [data-animate]');
+	const animatedEls = document.querySelectorAll('#projects .fade-up');
 	const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 	if (prefersReduced || !('IntersectionObserver' in window)) {
@@ -97,25 +101,27 @@ const standardProjects = projects.filter((project) => !project.featured);
 		}
 	}
 
-	/* scroll-triggered fade-up (see also ProjectCard.astro) */
-	[data-animate] {
+	/* Scroll-triggered reveal, same recipe as every other section (see also
+	   ProjectCard.astro, which defines the same rules for its own root). */
+	.fade-up {
 		opacity: 0;
-		transform: translateY(12px);
+		transform: translateY(18px) scale(0.97);
 		transition:
-			opacity var(--transition-base),
-			transform var(--transition-base);
+			opacity var(--duration-panel-open) var(--ease-spring),
+			transform var(--duration-panel-open) var(--ease-spring);
+		transition-delay: calc(var(--stagger, 0) * 70ms);
 	}
 
-	[data-animate].is-visible {
+	.fade-up.is-visible {
 		opacity: 1;
 		transform: none;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		[data-animate] {
-			opacity: 1;
+		.fade-up {
+			transition: opacity 150ms var(--ease-standard);
+			transition-delay: 0ms;
 			transform: none;
-			transition: none;
 		}
 	}
 </style>

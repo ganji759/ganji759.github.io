@@ -396,6 +396,11 @@ samp {
   box-shadow: var(--glass-specular-inset), var(--glass-shadow-outer), var(--node-glow, none);
 }
 
+.glass.glass-node:focus-visible {
+  outline: 2px solid var(--color-accent-small);
+  outline-offset: 2px;
+}
+
 .glass.glass-node:hover::after,
 .glass.glass-node:focus-visible::after {
   opacity: 1;
@@ -569,6 +574,14 @@ samp {
   .glass.glass-node:focus-visible,
   .glass.glass-node:active {
     transform: none !important;
+  }
+
+  /* The lift is gone under reduced motion, so the outline ring below is the
+     only remaining focus signal: keep it explicit rather than relying on the
+     low-contrast border/glow shift alone. */
+  .glass.glass-node:focus-visible {
+    outline: 2px solid var(--color-accent-small);
+    outline-offset: 2px;
   }
 
   .glass.glass-node::after {

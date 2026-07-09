@@ -4,17 +4,19 @@ import type { Project } from '../data/projects';
 interface Props {
 	project: Project;
 	featured?: boolean;
+	/** Position within its grid/list, drives the shared --stagger reveal delay. */
+	index?: number;
 }
 
-const { project, featured = false } = Astro.props;
+const { project, featured = false, index = 0 } = Astro.props;
 const { title, tagline, description, tags, metric, attribution, badge, links } = project;
 
 const hasLink = Boolean(links.code || links.live || links.demo);
 ---
 
 <article
-	class:list={['project-card', { 'project-card--featured': featured }]}
-	data-animate
+	class:list={['project-card', 'glass', 'glass-node', 'fade-up', { 'project-card--featured': featured }]}
+	style={`--stagger: ${index}`}
 >
 	<div class="project-card__main">
 		<div class="project-card__content">
@@ -68,7 +70,7 @@ const hasLink = Boolean(links.code || links.live || links.demo);
 				</div>
 			) : (
 				badge && (
-					<span class="card-badge mono">
+					<span class="card-badge mono glass glass-node">
 						{badge}
 					</span>
 				)
@@ -78,25 +80,33 @@ const hasLink = Boolean(links.code || links.live || links.demo);
 </article>
 
 <style>
+	/* Layout only: visual surface (background/border/radius/blur), the hover
+	   lift, and the focus ring all come from the shared .glass.glass-node
+	   recipe in global.css, so project cards share one material with the
+	   diagram nodes and the other restyled sections instead of the old flat
+	   matte card. */
 	.project-card {
-		background-color: var(--color-surface);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
+		--node-glow: var(--node-glow-amber);
 		padding: var(--space-3);
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-3);
 		height: 100%;
-		transition:
-			border-color var(--transition-fast),
-			transform var(--transition-fast);
 	}
 
-	.project-card:hover,
+	/* Tabbing into a card link doesn't focus the card itself, so mirror the
+	   .glass.glass-node hover/focus-visible lift on :focus-within too:
+	   otherwise keyboard users get no lift feedback at all. */
 	.project-card:focus-within {
-		border-color: var(--color-accent);
-		border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
-		transform: translateY(-2px);
+		transform: translateY(-3px) scale(1.02);
+		border-color: var(--glass-border-hover);
+		box-shadow: var(--glass-specular-inset), var(--glass-shadow-outer), var(--node-glow, none);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.project-card:focus-within {
+			transform: none;
+		}
 	}
 
 	.project-card__main {
@@ -179,7 +189,7 @@ const hasLink = Boolean(links.code || links.live || links.demo);
 		font-weight: 500;
 		letter-spacing: 0;
 		text-transform: none;
-		color: var(--color-accent-alt);
+		color: var(--color-accent-small);
 	}
 
 	.project-card__metric-label {
@@ -215,12 +225,10 @@ const hasLink = Boolean(links.code || links.live || links.demo);
 	}
 
 	.card-badge {
+		display: inline-block;
 		font-size: 0.7rem;
 		letter-spacing: 0.05em;
 		color: var(--color-text-muted);
-		background-color: var(--color-background-alt);
-		border: 1px solid var(--color-border);
-		border-radius: var(--radius);
 		padding: 4px 10px;
 	}
 
@@ -235,7 +243,6 @@ const hasLink = Boolean(links.code || links.live || links.demo);
 	}
 
 	.project-card--featured .project-card__metric-value {
-		color: var(--color-accent);
 		font-size: 2rem;
 	}
 
@@ -258,26 +265,27 @@ const hasLink = Boolean(links.code || links.live || links.demo);
 		}
 	}
 
-	/* ---- scroll-triggered fade-up ---- */
+	/* ---- scroll-triggered reveal, same recipe as every other section ---- */
 
-	[data-animate] {
+	.fade-up {
 		opacity: 0;
-		transform: translateY(12px);
+		transform: translateY(18px) scale(0.97);
 		transition:
-			opacity var(--transition-base),
-			transform var(--transition-base);
+			opacity var(--duration-panel-open) var(--ease-spring),
+			transform var(--duration-panel-open) var(--ease-spring);
+		transition-delay: calc(var(--stagger, 0) * 70ms);
 	}
 
-	[data-animate].is-visible {
+	.fade-up.is-visible {
 		opacity: 1;
 		transform: none;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		[data-animate] {
-			opacity: 1;
+		.fade-up {
+			transition: opacity 150ms var(--ease-standard);
+			transition-delay: 0ms;
 			transform: none;
-			transition: none;
 		}
 	}
 </style>

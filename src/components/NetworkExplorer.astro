@@ -96,6 +96,13 @@ import { getTagIcon } from '../data/icons';
 							<div class="net-panel-anchor net-panel-anchor--end">
 								<div class="net-panel glass">
 									<p class="net-panel-desc">{node.description}</p>
+									{node.highlights && (
+										<ul role="list" class="net-highlights">
+											{node.highlights.map((highlight) => (
+												<li>{highlight}</li>
+											))}
+										</ul>
+									)}
 									{node.href && (
 										<a class="net-panel-link mono" href={node.href}>
 											Go to section <span aria-hidden="true">&rarr;</span>
@@ -127,10 +134,17 @@ import { getTagIcon } from '../data/icons';
 	if (container) {
 		// Single source of truth for reduced motion: everything animated below
 		// (pointer-tracked specular, panel open/close springs, signal pulses)
-		// branches off this one check. Edge highlight/dim itself is left alone:
+		// branches off this one flag. Edge highlight/dim itself is left alone:
 		// it is an opacity state change, and its transition duration is already
 		// dropped to 0ms globally under reduced motion (see global.css).
-		const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		// It's `let`, not `const`, and kept in sync with a `change` listener
+		// below: reading `.matches` once would freeze the diagram's motion
+		// state at whatever it was when the page loaded, so toggling the OS
+		// setting mid-visit (or opening the page from a saved/reduced state)
+		// would leave the ambient pulse loop running when it should have
+		// stopped, or never start it once the user re-enables motion.
+		const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+		let prefersReduced = motionQuery.matches;
 
 		// Marks JS as active before anything else: the .net-panel opacity-0
 		// resting state (see <style> below) only applies once this class lands,
@@ -152,22 +166,24 @@ import { getTagIcon } from '../data/icons';
 		});
 
 		// ---- pointer-tracked specular highlight (drives --mx/--my consumed by
-		// the .glass-node::after gradient already defined in global.css). ----
-		if (!prefersReduced) {
-			summaryEls.forEach((summary) => {
-				summary.addEventListener('pointermove', (event) => {
-					const rect = summary.getBoundingClientRect();
-					const mx = ((event.clientX - rect.left) / rect.width) * 100;
-					const my = ((event.clientY - rect.top) / rect.height) * 100;
-					summary.style.setProperty('--mx', `${mx}%`);
-					summary.style.setProperty('--my', `${my}%`);
-				});
-				summary.addEventListener('pointerleave', () => {
-					summary.style.removeProperty('--mx');
-					summary.style.removeProperty('--my');
-				});
+		// the .glass-node::after gradient already defined in global.css).
+		// Listeners are always attached (not gated behind the initial
+		// prefersReduced read) and check the live flag instead, so flipping
+		// the OS setting mid-visit takes effect immediately. ----
+		summaryEls.forEach((summary) => {
+			summary.addEventListener('pointermove', (event) => {
+				if (prefersReduced) return;
+				const rect = summary.getBoundingClientRect();
+				const mx = ((event.clientX - rect.left) / rect.width) * 100;
+				const my = ((event.clientY - rect.top) / rect.height) * 100;
+				summary.style.setProperty('--mx', `${mx}%`);
+				summary.style.setProperty('--my', `${my}%`);
 			});
-		}
+			summary.addEventListener('pointerleave', () => {
+				summary.style.removeProperty('--mx');
+				summary.style.removeProperty('--my');
+			});
+		});
 
 		// ---- edge mesh: drawn in JS because node positions only exist once the
 		// responsive flex layout has settled in the browser. ----
@@ -178,14 +194,57 @@ import { getTagIcon } from '../data/icons';
 		let allEdgeLines: SVGLineElement[] = [];
 		let ambientStarted = false;
 
+		// Matches the site's existing 640px breakpoint (see .section,
+		// .projects-grid in global.css/Projects.astro) so tablets keep the
+		// full mesh and only phones drop to the compact treatment.
 		function isCompactLayout() {
-			return window.matchMedia('(max-width: 760px)').matches;
+			return window.matchMedia('(max-width: 640px)').matches;
 		}
 
 		function addToIndex(nodeId: string, line: SVGLineElement) {
 			const list = edgeIndex.get(nodeId);
 			if (list) list.push(line);
 			else edgeIndex.set(nodeId, [line]);
+		}
+
+		function columnCentroid(selector: string, containerRect: DOMRect) {
+			const summaries = container!.querySelectorAll<HTMLElement>(`${selector} .net-summary`);
+			if (!summaries.length) return null;
+			let sx = 0;
+			let sy = 0;
+			summaries.forEach((el) => {
+				const rect = el.getBoundingClientRect();
+				sx += rect.left + rect.width / 2 - containerRect.left;
+				sy += rect.top + rect.height / 2 - containerRect.top;
+			});
+			return { x: sx / summaries.length, y: sy / summaries.length };
+		}
+
+		// Compact layout keeps some connective identity instead of drawing
+		// nothing: two faint layer-to-layer stubs (input->hidden,
+		// hidden->output) sit at idle. They are separate from the real edge
+		// set (never added to allEdgeLines/edgeIndex), so hover/focus
+		// highlighting never touches them.
+		function drawCompactStubs(containerRect: DOMRect) {
+			if (!svg) return;
+			const inputC = columnCentroid('.net-column--input', containerRect);
+			const hiddenC = columnCentroid('.net-column--hidden', containerRect);
+			const outputC = columnCentroid('.net-column--output', containerRect);
+			const stubs: Array<[typeof inputC, typeof inputC, 'amber' | 'sage']> = [
+				[inputC, hiddenC, 'amber'],
+				[hiddenC, outputC, 'sage'],
+			];
+			stubs.forEach(([from, to, role]) => {
+				if (!from || !to) return;
+				const line = document.createElementNS(svgNS, 'line') as SVGLineElement;
+				line.setAttribute('x1', String(from.x));
+				line.setAttribute('y1', String(from.y));
+				line.setAttribute('x2', String(to.x));
+				line.setAttribute('y2', String(to.y));
+				line.setAttribute('data-role', role);
+				line.classList.add('net-edge', 'net-edge-stub', 'edge-idle');
+				svg!.appendChild(line);
+			});
 		}
 
 		function drawEdges() {
@@ -195,13 +254,7 @@ import { getTagIcon } from '../data/icons';
 			edgeIndex.clear();
 			allEdgeLines = [];
 
-			if (isCompactLayout()) {
-				// Small screens stack the layers into a simple list; the
-				// connective mesh reads as clutter there, so it is skipped
-				// entirely rather than drawn wrong.
-				return;
-			}
-
+			const compact = isCompactLayout();
 			const containerRect = container!.getBoundingClientRect();
 			svg.setAttribute('viewBox', `0 0 ${containerRect.width} ${containerRect.height}`);
 
@@ -223,7 +276,12 @@ import { getTagIcon } from '../data/icons';
 				line.setAttribute('x2', String(x2));
 				line.setAttribute('y2', String(y2));
 				line.setAttribute('data-role', edge.role);
-				line.classList.add('net-edge', 'edge-idle');
+				// Compact layout: the full crossing mesh reads as clutter at
+				// idle, so every real edge starts hidden and only appears
+				// (via highlightNode) while its node is hovered/focused. Two
+				// faint layer stubs (below) carry the "this is alive" signal
+				// at rest instead.
+				line.classList.add('net-edge', compact ? 'edge-hidden' : 'edge-idle');
 				svg.appendChild(line);
 
 				edgeGeom.set(line, { x1, y1, x2, y2, role: edge.role });
@@ -232,28 +290,44 @@ import { getTagIcon } from '../data/icons';
 				addToIndex(edge.to, line);
 			}
 
-			if (!prefersReduced) ensureAmbientPulses();
+			if (compact) drawCompactStubs(containerRect);
+
+			// Ambient shimmer stays desktop/tablet-only: the brief allows
+			// suppressing continuous motion on small screens, and the
+			// hover/focus-triggered full mesh above already gives compact
+			// layouts a connective signal without a constant background loop.
+			if (!prefersReduced && !compact) ensureAmbientPulses();
 		}
 
-		// ---- hover/focus path-highlighting: connected edges light up, the
-		// rest of the mesh dims. ----
+		// ---- hover/focus path-highlighting: connected edges light up. On
+		// desktop/tablet the rest of the mesh dims; on compact layout the
+		// rest simply stays hidden (there is no idle mesh to dim there). ----
 		function highlightNode(nodeId: string) {
 			const related = new Set(edgeIndex.get(nodeId) ?? []);
+			const compact = isCompactLayout();
 			allEdgeLines.forEach((line) => {
-				line.classList.remove('edge-idle', 'edge-lit', 'edge-lit--amber', 'edge-lit--sage', 'edge-dimmed');
+				line.classList.remove(
+					'edge-idle',
+					'edge-lit',
+					'edge-lit--amber',
+					'edge-lit--sage',
+					'edge-dimmed',
+					'edge-hidden'
+				);
 				if (related.has(line)) {
 					const role = line.getAttribute('data-role') === 'sage' ? 'sage' : 'amber';
 					line.classList.add('edge-lit', `edge-lit--${role}`);
 				} else {
-					line.classList.add('edge-dimmed');
+					line.classList.add(compact ? 'edge-hidden' : 'edge-dimmed');
 				}
 			});
 		}
 
 		function resetEdges() {
+			const compact = isCompactLayout();
 			allEdgeLines.forEach((line) => {
-				line.classList.remove('edge-lit', 'edge-lit--amber', 'edge-lit--sage', 'edge-dimmed');
-				line.classList.add('edge-idle');
+				line.classList.remove('edge-lit', 'edge-lit--amber', 'edge-lit--sage', 'edge-dimmed', 'edge-hidden');
+				line.classList.add(compact ? 'edge-hidden' : 'edge-idle');
 			});
 		}
 
@@ -417,10 +491,12 @@ import { getTagIcon } from '../data/icons';
 
 		function loopAmbientSlot() {
 			if (prefersReduced) return;
-			if (allEdgeLines.length === 0) {
-				// Compact (mobile) layout has no mesh right now: retry later
-				// instead of letting this slot die, so it self-heals if the
-				// viewport grows back past the breakpoint.
+			if (allEdgeLines.length === 0 || isCompactLayout()) {
+				// Either edges haven't been drawn yet, or the viewport has been
+				// resized down to compact (ambient pulses are intentionally
+				// suppressed there): retry later instead of letting this slot
+				// die, so it self-heals once the viewport grows back past the
+				// breakpoint.
 				window.setTimeout(loopAmbientSlot, 1000);
 				return;
 			}
@@ -429,6 +505,24 @@ import { getTagIcon } from '../data/icons';
 			spawnPulse(line, false);
 			window.setTimeout(loopAmbientSlot, duration + randBetween(GAP_MIN, GAP_MAX));
 		}
+
+		// ---- keep the reduced-motion flag live: react to the OS setting
+		// changing mid-visit instead of only reading it once at load. ----
+		motionQuery.addEventListener('change', (event) => {
+			prefersReduced = event.matches;
+			if (prefersReduced) {
+				summaryEls.forEach((summary) => {
+					summary.style.removeProperty('--mx');
+					summary.style.removeProperty('--my');
+				});
+			} else {
+				// Restart the ambient pulse loop: it self-gates on `prefersReduced`
+				// and simply stopped scheduling new pulses when the flag flipped
+				// on, so flipping it back off needs an explicit re-arm.
+				ambientStarted = false;
+				ensureAmbientPulses();
+			}
+		});
 
 		// ---- layout: draw once, then keep the mesh in sync with resizes. ----
 		drawEdges();
@@ -509,6 +603,19 @@ import { getTagIcon } from '../data/icons';
 	.net-edge.edge-dimmed {
 		opacity: 0.03;
 		transition: opacity var(--duration-edge) var(--ease-standard);
+	}
+
+	/* Compact-layout resting state: real edges start invisible and only
+	   appear while their node is hovered/focused (see highlightNode() in the
+	   script above). The two .net-edge-stub lines carry the idle "alive"
+	   signal there instead. */
+	.net-edge.edge-hidden {
+		opacity: 0;
+		transition: opacity var(--duration-edge) var(--ease-standard);
+	}
+
+	.net-edge-stub {
+		stroke-dasharray: 2 4;
 	}
 
 	.net-pulse--amber {
@@ -592,6 +699,10 @@ import { getTagIcon } from '../data/icons';
 		max-width: min(280px, 78vw);
 	}
 
+	.net-panel-anchor--end {
+		max-width: min(320px, 82vw);
+	}
+
 	.net-panel-anchor--start {
 		left: 0;
 	}
@@ -623,6 +734,33 @@ import { getTagIcon } from '../data/icons';
 		font-size: 0.85rem;
 		color: var(--color-text);
 		margin: 0;
+	}
+
+	.net-highlights {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+		margin: var(--space-2) 0 0;
+		padding: 0;
+	}
+
+	.net-highlights li {
+		position: relative;
+		list-style: none;
+		padding-inline-start: var(--space-2);
+		font-size: 0.78rem;
+		line-height: 1.5;
+		color: var(--color-text);
+	}
+
+	.net-highlights li::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 0.6em;
+		width: 4px;
+		height: 4px;
+		background-color: var(--color-accent-small);
 	}
 
 	.net-tags {
@@ -690,12 +828,13 @@ import { getTagIcon } from '../data/icons';
 		}
 	}
 
-	/* ---- compact layout: stack the layers, drop the mesh entirely ---- */
-	@media (max-width: 760px) {
-		.net-edges {
-			display: none;
-		}
-
+	/* ---- compact layout: stack the layers. The full crossing mesh is
+	   suppressed at idle (see drawEdges()/highlightNode() in the script
+	   above), but .net-edges stays visible: it still renders the two idle
+	   connector stubs and the on-demand full mesh for a hovered/focused
+	   node, so the diagram keeps some connective identity instead of
+	   flattening into a plain chip list. ---- */
+	@media (max-width: 640px) {
 		.net-columns {
 			flex-direction: column;
 			min-height: 0;
