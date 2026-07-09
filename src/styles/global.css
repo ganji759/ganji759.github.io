@@ -240,3 +240,347 @@ samp {
 .scroll-x {
   overflow-x: auto;
 }
+
+/* =========================================================================
+   LIQUID GLASS MATERIAL SYSTEM + AMBIENT BACKGROUND
+   Groundwork for the visual refactor. Additive only: every token above this
+   section stays untouched, nothing here renames or removes an existing
+   --color-*, --font-*, --space-*, --radius, or --transition-* value.
+   Consumers: .glass panels (dialogs) and .glass.glass-node (diagram nodes),
+   plus the .backdrop ambient background element. See AmbientBackground.astro
+   for the reusable background element built on the tokens below.
+   ========================================================================= */
+
+:root {
+  /* ---- motion tokens (durations) ----
+     Tokens only at this stage: panel open/close, signal pulses and their
+     respawn gap are timing values for later agents to build the actual
+     open/close and pulse animations against. Hover/press/edge and the
+     backdrop blob loops below already consume their tokens directly. */
+  --duration-hover: 150ms;
+  --duration-edge: 180ms;
+  --duration-panel-open: 420ms;
+  --duration-panel-close: 240ms;
+  --duration-press: 80ms;
+  --duration-pulse-min: 1600ms;
+  --duration-pulse-max: 2400ms;
+  --pulse-concurrent-min: 3;
+  --pulse-concurrent-max: 5;
+  --pulse-respawn-gap-min: 300ms;
+  --pulse-respawn-gap-max: 900ms;
+  --duration-blob-a: 70s;
+  --duration-blob-b: 90s;
+  --duration-blob-c: 110s;
+
+  /* ---- motion tokens (easing) ---- */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-linear: linear;
+
+  /* ---- glass surface recipe ---- */
+  --glass-radius-panel: 20px; /* 2.5x --radius, deliberately softer than panels/cards today */
+  --glass-radius-node: 14px;
+  --glass-blur-panel: 18px;
+  --glass-blur-node: 12px;
+  --glass-saturate: 160%;
+  --glass-bg-panel: linear-gradient(160deg, rgba(27, 35, 43, 0.55), rgba(21, 27, 33, 0.35));
+  --glass-bg-node: rgba(27, 35, 43, 0.35);
+  --glass-border: rgba(233, 230, 223, 0.14);
+  --glass-border-hover: rgba(255, 255, 255, 0.22);
+  --glass-specular-inset: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --glass-shadow-outer: 0 24px 48px -12px rgba(0, 0, 0, 0.45);
+
+  /* ---- color-role tints (alpha layers over existing hues, no new brand colors) ----
+     RGB triplets mirror --color-accent (#e08a3c), --color-accent-alt (#7fa88b)
+     and --color-border (#2a343e) so the glass tint is always derived from the
+     existing palette, never an invented hue. */
+  --glass-tint-amber-rgb: 224, 138, 60;
+  --glass-tint-sage-rgb: 127, 168, 139;
+  --glass-tint-cool-rgb: 42, 52, 62;
+
+  --node-tint-input: rgba(var(--glass-tint-amber-rgb), 0.1);
+  --node-tint-hidden: rgba(var(--glass-tint-sage-rgb), 0.1);
+  --node-tint-cta: rgba(var(--glass-tint-amber-rgb), 0.18);
+  --node-glow-amber: 0 12px 28px -10px rgba(var(--glass-tint-amber-rgb), 0.25);
+  --node-glow-sage: 0 12px 28px -10px rgba(var(--glass-tint-sage-rgb), 0.25);
+
+  /* Idle/lit edge tokens: idle sits at 8% of body text color, lit edges pick
+     up the amber/sage role color at full opacity. */
+  --edge-idle-opacity: 0.08;
+  --edge-color-amber: var(--color-accent);
+  --edge-color-sage: var(--color-accent-alt);
+
+  /* ---- ambient backdrop blobs ----
+     Dark-theme alpha; light theme halves these below. Cool blob is the only
+     "new" mixing hue and it is derived from --color-border, not invented. */
+  --backdrop-blob-amber-alpha: 0.16;
+  --backdrop-blob-sage-alpha: 0.14;
+  --backdrop-blob-cool-alpha: 0.9;
+  --backdrop-terrain-opacity: 0.5;
+}
+
+:root[data-theme='light'] {
+  --glass-bg-panel: rgba(255, 255, 255, 0.55);
+  --glass-bg-node: rgba(255, 255, 255, 0.35);
+  --glass-border: rgba(29, 33, 38, 0.1);
+  --glass-border-hover: rgba(29, 33, 38, 0.22);
+  --glass-specular-inset: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --glass-shadow-outer: 0 24px 48px -12px rgba(29, 33, 38, 0.18);
+
+  /* Verified light tokens: #b46520 amber, #46704f sage. */
+  --glass-tint-amber-rgb: 180, 101, 32;
+  --glass-tint-sage-rgb: 70, 112, 79;
+
+  --backdrop-blob-amber-alpha: 0.08;
+  --backdrop-blob-sage-alpha: 0.07;
+  --backdrop-blob-cool-alpha: 0.45;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']):not([data-theme='light']) {
+    --glass-bg-panel: rgba(255, 255, 255, 0.55);
+    --glass-bg-node: rgba(255, 255, 255, 0.35);
+    --glass-border: rgba(29, 33, 38, 0.1);
+    --glass-border-hover: rgba(29, 33, 38, 0.22);
+    --glass-specular-inset: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    --glass-shadow-outer: 0 24px 48px -12px rgba(29, 33, 38, 0.18);
+    --glass-tint-amber-rgb: 180, 101, 32;
+    --glass-tint-sage-rgb: 70, 112, 79;
+    --backdrop-blob-amber-alpha: 0.08;
+    --backdrop-blob-sage-alpha: 0.07;
+    --backdrop-blob-cool-alpha: 0.45;
+  }
+}
+
+/* ---- .glass recipe: shared by panels (dialogs) and nodes ---- */
+.glass {
+  position: relative;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius-panel);
+  background: var(--glass-bg-panel);
+  backdrop-filter: blur(var(--glass-blur-panel)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur-panel)) saturate(var(--glass-saturate));
+  box-shadow: var(--glass-specular-inset), var(--glass-shadow-outer);
+}
+
+/* Nodes: lighter dose (more of the moving backdrop reads through), smaller
+   radius, mouse-tracked specular layer, lift + colored under-glow on
+   hover/focus, a real press on :active. */
+.glass.glass-node {
+  border-radius: var(--glass-radius-node);
+  background: var(--glass-bg-node);
+  backdrop-filter: blur(var(--glass-blur-node)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur-node)) saturate(var(--glass-saturate));
+  overflow: visible;
+  transition:
+    transform var(--duration-hover) var(--ease-spring),
+    border-color var(--duration-hover) var(--ease-standard),
+    box-shadow var(--duration-hover) var(--ease-standard);
+}
+
+.glass.glass-node::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 30%), rgba(255, 255, 255, 0.16), transparent 65%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-hover) var(--ease-standard);
+}
+
+.glass.glass-node:hover,
+.glass.glass-node:focus-visible {
+  transform: translateY(-3px) scale(1.02);
+  border-color: var(--glass-border-hover);
+  box-shadow: var(--glass-specular-inset), var(--glass-shadow-outer), var(--node-glow, none);
+}
+
+.glass.glass-node:hover::after,
+.glass.glass-node:focus-visible::after {
+  opacity: 1;
+}
+
+.glass.glass-node:active {
+  transform: translateY(-3px) scale(0.98);
+  transition-duration: var(--duration-press);
+}
+
+/* Role tints: input/hidden/output/CTA nodes, matching how --color-accent-alt
+   already colors skill tags today. */
+.glass.glass-node--input {
+  background: linear-gradient(var(--node-tint-input), var(--node-tint-input)), var(--glass-bg-node);
+  --node-glow: var(--node-glow-amber);
+  --node-label-color: var(--color-accent-small);
+}
+
+.glass.glass-node--hidden {
+  background: linear-gradient(var(--node-tint-hidden), var(--node-tint-hidden)), var(--glass-bg-node);
+  --node-glow: var(--node-glow-sage);
+  --node-label-color: var(--color-accent-alt);
+}
+
+.glass.glass-node--output {
+  /* Neutral graphite glass; only the metric text picks up amber. */
+  --node-glow: var(--node-glow-amber);
+  --node-label-color: var(--color-accent-small);
+}
+
+.glass.glass-node--cta {
+  background: linear-gradient(var(--node-tint-cta), var(--node-tint-cta)), var(--glass-bg-node);
+  --node-glow: var(--node-glow-amber);
+  --node-label-color: var(--color-accent-small);
+}
+
+.node-label {
+  color: var(--node-label-color, var(--color-text));
+}
+
+/* Idle/lit edge utility (SVG paths or divs alike). */
+.edge-idle {
+  opacity: var(--edge-idle-opacity);
+  transition: opacity var(--duration-edge) var(--ease-standard);
+}
+
+.edge-lit {
+  opacity: 1;
+  transition: opacity var(--duration-edge) var(--ease-standard);
+}
+
+.edge-lit--amber {
+  stroke: var(--edge-color-amber);
+  color: var(--edge-color-amber);
+}
+
+.edge-lit--sage {
+  stroke: var(--edge-color-sage);
+  color: var(--edge-color-sage);
+}
+
+/* Graceful degrade: exactly today's card style when backdrop-filter is
+   unsupported. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .glass.glass-node {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .glass.glass-node::after {
+    display: none;
+  }
+}
+
+/* =========================================================================
+   Ambient background: "aurora over terrain"
+   Fixed, z-index -1, pure CSS. See AmbientBackground.astro for the markup
+   (3 blobs + the reused hero graticule/contour SVG at reduced opacity).
+   ========================================================================= */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.backdrop-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  will-change: transform;
+}
+
+.backdrop-blob--amber {
+  top: -10%;
+  left: -12%;
+  width: 70vmin;
+  height: 70vmin;
+  background: radial-gradient(circle, rgba(var(--glass-tint-amber-rgb), var(--backdrop-blob-amber-alpha)), transparent 70%);
+  animation: backdrop-drift-a var(--duration-blob-a) var(--ease-linear) infinite alternate;
+}
+
+.backdrop-blob--sage {
+  bottom: -15%;
+  right: -8%;
+  width: 65vmin;
+  height: 65vmin;
+  background: radial-gradient(circle, rgba(var(--glass-tint-sage-rgb), var(--backdrop-blob-sage-alpha)), transparent 70%);
+  animation: backdrop-drift-b var(--duration-blob-b) var(--ease-linear) infinite alternate;
+}
+
+.backdrop-blob--cool {
+  top: 28%;
+  left: 38%;
+  width: 80vmin;
+  height: 80vmin;
+  background: radial-gradient(circle, rgba(var(--glass-tint-cool-rgb), var(--backdrop-blob-cool-alpha)), transparent 70%);
+  animation: backdrop-drift-c var(--duration-blob-c) var(--ease-linear) infinite alternate;
+}
+
+@keyframes backdrop-drift-a {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate(6vmin, 8vmin) rotate(12deg);
+  }
+}
+
+@keyframes backdrop-drift-b {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate(-8vmin, -5vmin) rotate(-10deg);
+  }
+}
+
+@keyframes backdrop-drift-c {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate(-5vmin, 7vmin) rotate(8deg);
+  }
+}
+
+/* Layer 3 brand continuity: the hero graticule/contour SVG, reused above the
+   blobs and below any foreground diagram. */
+.backdrop-terrain {
+  position: absolute;
+  inset: 0;
+  opacity: var(--backdrop-terrain-opacity);
+}
+
+/* =========================================================================
+   Reduced motion: liquid glass + ambient background
+   Nothing informational is motion-only. Color/border/glow state changes are
+   kept; transform lift, pointer-tracked gradient movement and the blob drift
+   are dropped or frozen at their resting position.
+   ========================================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .glass.glass-node:hover,
+  .glass.glass-node:focus-visible,
+  .glass.glass-node:active {
+    transform: none !important;
+  }
+
+  .glass.glass-node::after {
+    background: radial-gradient(220px circle at 50% 30%, rgba(255, 255, 255, 0.16), transparent 65%);
+  }
+
+  .edge-idle,
+  .edge-lit {
+    transition-duration: 0ms !important;
+  }
+
+  .backdrop-blob {
+    animation: none !important;
+  }
+}

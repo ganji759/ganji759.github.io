@@ -1,0 +1,56 @@
+---
+/*
+  Reusable "aurora over terrain" ambient background.
+  Foundation only: this component is not wired into Layout.astro or any page
+  yet, that placement decision belongs to the agents doing the visual
+  refactor. Drop <AmbientBackground /> once, anywhere in the document body,
+  it is fixed/z-index:-1 so it always sits behind .glass surfaces.
+
+  Pure CSS: 3 blurred blob layers (.backdrop-blob) drift on independent
+  70s/90s/110s loops (see global.css), plus the existing hero topographic
+  graticule + contour-line SVG reused here at reduced opacity for brand
+  continuity. All colors and durations come from the design tokens added in
+  global.css, no new hues or magic numbers are introduced here.
+*/
+---
+
+<div class="backdrop" aria-hidden="true">
+	<div class="backdrop-blob backdrop-blob--amber"></div>
+	<div class="backdrop-blob backdrop-blob--sage"></div>
+	<div class="backdrop-blob backdrop-blob--cool"></div>
+
+	<svg
+		class="backdrop-terrain"
+		width="100%"
+		height="100%"
+		viewBox="0 0 1200 800"
+		preserveAspectRatio="xMidYMid slice"
+		focusable="false"
+	>
+		<defs>
+			<pattern id="ambient-graticule" width="48" height="48" patternUnits="userSpaceOnUse">
+				<path d="M 48 0 L 0 0 0 48" fill="none" stroke="var(--color-border)" stroke-width="1"
+				></path>
+			</pattern>
+		</defs>
+		<rect width="1200" height="800" fill="url(#ambient-graticule)"></rect>
+		<path
+			d="M-20,160 C260,110 480,240 760,190 C960,155 1080,210 1220,175"
+			fill="none"
+			stroke="var(--color-border)"
+			stroke-width="1"
+		></path>
+		<path
+			d="M-20,410 C240,360 520,470 800,405 C1000,358 1120,410 1220,385"
+			fill="none"
+			stroke="var(--color-border)"
+			stroke-width="1"
+		></path>
+		<path
+			d="M-20,630 C300,585 560,675 850,605 C1010,565 1110,595 1220,585"
+			fill="none"
+			stroke="var(--color-border)"
+			stroke-width="1"
+		></path>
+	</svg>
+</div>
