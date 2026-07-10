@@ -1,0 +1,804 @@
+---
+// Skills room, foundation layer: replaces the neural-network diagram with a
+// workspace "room" of four stations (Workbench, Desk, Corkboard, Window).
+// A later step layers a 3D scene with a walking character on top of this
+// markup; THIS component is the complete, accessible, zero-JS baseline that
+// the 3D layer will progressively enhance, so everything below must stand on
+// its own.
+//
+// Accessibility discipline (same as the diagram it replaces): every station
+// is a native <details>/<summary> disclosure, fully keyboard operable and
+// functional with JavaScript disabled. The only <script> is the same
+// scroll-reveal IntersectionObserver pattern used by every other section,
+// with a noscript override forcing content visible and a
+// prefers-reduced-motion block dropping the reveal to an opacity-only fade.
+import { stations } from '../data/room';
+---
+
+<section id="skills" class="room-section section container">
+	<h3 class="mono room-heading">Skills workspace</h3>
+	<p class="room-hint fade-up" style="--stagger: 0">
+		A tour of the workspace, station by station: the workbench where the mechanical foundation
+		lives, the desk where the AI/ML practice runs, the corkboard of shipped projects, and the
+		window for what comes next.
+	</p>
+
+	{/* 3D enhancement layer: decorative only, hidden until the script below
+	    confirms WebGL is available and mounts a renderer inside it. With JS
+	    disabled or WebGL unavailable this stays display:none and the grid of
+	    stations below remains the entire experience, unchanged. */}
+	<div class="room-scene fade-up" style="--stagger: 1" data-room-scene aria-hidden="true"></div>
+
+	<div class="room-floor fade-up" style="--stagger: 2" data-room>
+		{
+			stations.map((station) => (
+				<details class="room-station" data-station-id={station.id}>
+					<summary class="glass glass-node room-summary">
+						<span class="station-hotspot mono">{station.hotspot}</span>
+						<span class="station-heading">{station.heading}</span>
+					</summary>
+
+					<div class="room-panel glass">
+						{station.bio && <p class="room-bio">{station.bio}</p>}
+
+						{station.tags && (
+							<ul role="list" class="room-tags">
+								{station.tags.map((tag) => (
+									<li class="room-tag mono">
+										{tag.icon && (
+											<svg
+												class="room-tag-icon"
+												viewBox="0 0 24 24"
+												aria-hidden="true"
+												focusable="false"
+											>
+												<path d={tag.icon.path} />
+											</svg>
+										)}
+										<span>{tag.label}</span>
+									</li>
+								))}
+							</ul>
+						)}
+
+						{station.projects && (
+							<ul role="list" class="room-projects">
+								{station.projects.map((project) => (
+									<li class="room-project">
+										<a class="room-project-link" href={project.href}>
+											<span class="room-project-title mono">{project.title}</span>
+											<span class="room-project-tagline">{project.tagline}</span>
+										</a>
+									</li>
+								))}
+							</ul>
+						)}
+
+						{station.moreLink && (
+							<a class="room-link mono" href={station.moreLink.href}>
+								{station.moreLink.label} <span aria-hidden="true">&rarr;</span>
+							</a>
+						)}
+
+						{station.ctas && (
+							<div class="room-ctas">
+								{station.ctas.map((cta) => (
+									<div class="room-cta">
+										<p class="room-cta-label mono">{cta.label}</p>
+										<p class="room-cta-desc">{cta.description}</p>
+										<a class="room-link mono" href={cta.href}>
+											{cta.linkText} <span aria-hidden="true">&rarr;</span>
+										</a>
+									</div>
+								))}
+							</div>
+						)}
+					</div>
+				</details>
+			))
+		}
+	</div>
+</section>
+
+<noscript>
+	<style>
+		.room-section .fade-up {
+			opacity: 1 !important;
+			transform: none !important;
+		}
+	</style>
+</noscript>
+
+<script>
+	// Scroll-triggered reveal, same pattern as every other section. No other
+	// behavior: station open/close is native <details> and needs no JS.
+	const revealItems = document.querySelectorAll('.room-section .fade-up');
+
+	if ('IntersectionObserver' in window) {
+		const revealObserver = new IntersectionObserver(
+			(entries) => {
+				entries.forEach((entry) => {
+					if (entry.isIntersecting) {
+						entry.target.classList.add('is-visible');
+						revealObserver.unobserve(entry.target);
+					}
+				});
+			},
+			{ threshold: 0.15 }
+		);
+
+		revealItems.forEach((item) => revealObserver.observe(item));
+	} else {
+		revealItems.forEach((item) => item.classList.add('is-visible'));
+	}
+</script>
+
+<script>
+	// 3D enhancement layer: a small low-poly workspace room rendered with
+	// three.js into the [data-room-scene] host above the station grid. Purely
+	// decorative (aria-hidden, pointer-events: none): the <details> stations
+	// below stay the only interactive controls, and this layer just listens to
+	// their native toggle events to walk a blocky character between stations.
+	// If WebGL is unavailable, nothing here runs and the host stays hidden.
+	import * as THREE from 'three';
+
+	const sceneHost = document.querySelector<HTMLElement>('[data-room-scene]');
+	const stationDetails = document.querySelectorAll<HTMLDetailsElement>(
+		'.room-station[data-station-id]'
+	);
+
+	function webglAvailable(): boolean {
+		try {
+			const probe = document.createElement('canvas');
+			return Boolean(
+				window.WebGLRenderingContext &&
+					(probe.getContext('webgl2') || probe.getContext('webgl'))
+			);
+		} catch {
+			return false;
+		}
+	}
+
+	if (sceneHost && stationDetails.length > 0 && webglAvailable()) {
+		initRoomScene(sceneHost, stationDetails);
+	}
+
+	function initRoomScene(host: HTMLElement, details: NodeListOf<HTMLDetailsElement>) {
+		// ---- reduced motion: same live-updating pattern as the retired
+		// network-diagram script. Everything animated (walk tween, idle bob)
+		// branches off this flag, and the change listener below keeps it in
+		// sync so flipping the OS setting mid-visit takes effect immediately. ----
+		const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+		let prefersReduced = motionQuery.matches;
+
+		// ---- palette: read the site's real design tokens off :root so the
+		// scene matches whichever theme (dark/light) is active. Fallbacks are
+		// the canonical dark values from global.css, not invented colors. ----
+		const FALLBACKS: Record<string, string> = {
+			'--color-accent': '#e08a3c',
+			'--color-accent-alt': '#7fa88b',
+			'--color-background': '#0f1317',
+			'--color-background-alt': '#151b21',
+			'--color-surface': '#1b232b',
+			'--color-border': '#2a343e',
+			'--color-text': '#e9e6df',
+			'--color-text-muted': '#98a2ab',
+		};
+
+		function readToken(name: string): string {
+			const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+			return value || FALLBACKS[name];
+		}
+
+		// Registry of theme-aware colors so a data-theme flip (or the system
+		// scheme changing) can recolor every material/light in place.
+		type Tintable = { color: THREE.Color };
+		const themed: Array<{ target: Tintable; token: string; lighten?: number }> = [];
+
+		function applyToken(target: Tintable, token: string, lighten = 0) {
+			target.color.set(readToken(token));
+			if (lighten > 0) target.color.lerp(new THREE.Color('#ffffff'), lighten);
+		}
+
+		function lambert(token: string): THREE.MeshLambertMaterial {
+			const material = new THREE.MeshLambertMaterial();
+			themed.push({ target: material, token });
+			applyToken(material, token);
+			return material;
+		}
+
+		// Unlit "glow" material for the monitor screen and window pane.
+		function glow(token: string, lighten = 0): THREE.MeshBasicMaterial {
+			const material = new THREE.MeshBasicMaterial();
+			themed.push({ target: material, token, lighten });
+			applyToken(material, token, lighten);
+			return material;
+		}
+
+		// ---- renderer / camera: fixed isometric-style orthographic view. ----
+		const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+		renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+		host.appendChild(renderer.domElement);
+		host.classList.add('is-active');
+
+		const scene = new THREE.Scene();
+		const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+		camera.position.set(12, 10, 12);
+		camera.lookAt(0, 1.2, 0);
+
+		scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+		const keyLight = new THREE.DirectionalLight(0xffffff, 1.5);
+		keyLight.position.set(6, 10, 7);
+		scene.add(keyLight);
+
+		// ---- shared materials (one per token keeps the draw state small) ----
+		const floorMat = lambert('--color-surface');
+		const wallMat = lambert('--color-background-alt');
+		const woodMat = lambert('--color-border');
+		const metalMat = lambert('--color-text-muted');
+		const darkMat = lambert('--color-background');
+		const accentMat = lambert('--color-accent');
+		const sageMat = lambert('--color-accent-alt');
+		const paperMat = lambert('--color-text');
+		const screenGlow = glow('--color-accent');
+		const paneGlow = glow('--color-accent', 0.35);
+
+		function box(
+			w: number,
+			h: number,
+			d: number,
+			material: THREE.Material,
+			x: number,
+			y: number,
+			z: number,
+			parent: THREE.Object3D
+		): THREE.Mesh {
+			const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+			mesh.position.set(x, y, z);
+			parent.add(mesh);
+			return mesh;
+		}
+
+		function cylinder(
+			r: number,
+			h: number,
+			material: THREE.Material,
+			x: number,
+			y: number,
+			z: number,
+			parent: THREE.Object3D
+		): THREE.Mesh {
+			const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 8), material);
+			mesh.position.set(x, y, z);
+			parent.add(mesh);
+			return mesh;
+		}
+
+		function table(width: number, parent: THREE.Object3D): void {
+			box(width, 0.16, 1.3, woodMat, 0, 1.02, 0, parent);
+			const lx = width / 2 - 0.16;
+			for (const sx of [-lx, lx]) {
+				for (const sz of [-0.5, 0.5]) {
+					box(0.14, 0.94, 0.14, woodMat, sx, 0.47, sz, parent);
+				}
+			}
+		}
+
+		// ---- the room shell ----
+		const room = new THREE.Group();
+		scene.add(room);
+		box(15, 0.3, 6.5, floorMat, 0, -0.15, -0.5, room); // floor slab
+		box(15, 4.6, 0.25, wallMat, 0, 2.15, -3.2, room); // back wall
+		box(0.25, 4.6, 6.5, wallMat, -7.6, 2.15, -0.5, room); // left wall
+
+		// ---- station 1: workbench (mechanical engineering) ----
+		const workbench = new THREE.Group();
+		workbench.position.set(-5, 0, -1.7);
+		room.add(workbench);
+		table(2.6, workbench);
+		// engine-block-like box with three piston stubs
+		box(0.75, 0.45, 0.55, metalMat, -0.5, 1.33, 0, workbench);
+		for (const px of [-0.72, -0.5, -0.28]) {
+			cylinder(0.09, 0.2, darkMat, px, 1.62, 0, workbench);
+		}
+		// flat gear: low-segment cylinder plus six teeth
+		const gear = new THREE.Group();
+		gear.position.set(0.55, 1.16, 0.15);
+		workbench.add(gear);
+		cylinder(0.26, 0.1, metalMat, 0, 0, 0, gear);
+		for (let i = 0; i < 6; i++) {
+			const angle = (i / 6) * Math.PI * 2;
+			const tooth = box(0.12, 0.1, 0.1, metalMat, Math.cos(angle) * 0.3, 0, Math.sin(angle) * 0.3, gear);
+			tooth.rotation.y = -angle;
+		}
+		// wrench: handle plus head
+		const wrench = new THREE.Group();
+		wrench.position.set(0.1, 1.13, -0.35);
+		wrench.rotation.y = 0.6;
+		workbench.add(wrench);
+		box(0.5, 0.05, 0.1, metalMat, 0, 0, 0, wrench);
+		box(0.16, 0.05, 0.2, metalMat, 0.31, 0, 0, wrench);
+
+		// ---- station 2: desk with glowing monitor (AI/ML practice) ----
+		const desk = new THREE.Group();
+		desk.position.set(-1.7, 0, -1.7);
+		room.add(desk);
+		table(2.4, desk);
+		box(0.4, 0.04, 0.28, darkMat, 0, 1.12, 0.1, desk); // monitor base
+		box(0.1, 0.28, 0.1, darkMat, 0, 1.26, 0, desk); // monitor stand
+		box(1.0, 0.62, 0.07, darkMat, 0, 1.68, 0, desk); // bezel
+		box(0.88, 0.5, 0.03, screenGlow, 0, 1.68, 0.045, desk); // glowing screen
+		box(0.7, 0.04, 0.26, metalMat, 0, 1.12, 0.42, desk); // keyboard
+		const screenLight = new THREE.PointLight(0xffffff, 3, 3.5);
+		screenLight.position.set(0, 1.8, 0.8);
+		themed.push({ target: screenLight, token: '--color-accent' });
+		applyToken(screenLight, '--color-accent');
+		desk.add(screenLight);
+
+		// ---- station 3: corkboard with pinned project cards ----
+		const corkboard = new THREE.Group();
+		corkboard.position.set(1.7, 0, 0);
+		room.add(corkboard);
+		box(2.3, 1.5, 0.08, woodMat, 0, 2.3, -3.02, corkboard);
+		const cardMats = [accentMat, sageMat, paperMat];
+		const cardSpots: Array<[number, number]> = [
+			[-0.7, 2.66], [0, 2.72], [0.7, 2.6],
+			[-0.65, 2.12], [0.05, 2.02], [0.72, 2.1],
+		];
+		cardSpots.forEach(([cx, cy], i) => {
+			box(0.36, 0.28, 0.04, cardMats[i % cardMats.length], cx, cy, -2.95, corkboard);
+		});
+
+		// ---- station 4: window with warm light (contact) ----
+		const windowStation = new THREE.Group();
+		windowStation.position.set(5, 0, 0);
+		room.add(windowStation);
+		box(1.7, 0.12, 0.14, woodMat, 0, 3.3, -3.05, windowStation); // frame top
+		box(1.7, 0.12, 0.14, woodMat, 0, 1.5, -3.05, windowStation); // frame bottom
+		box(0.12, 1.92, 0.14, woodMat, -0.79, 2.4, -3.05, windowStation); // frame left
+		box(0.12, 1.92, 0.14, woodMat, 0.79, 2.4, -3.05, windowStation); // frame right
+		box(1.46, 1.68, 0.06, paneGlow, 0, 2.4, -3.08, windowStation); // warm pane
+		box(0.06, 1.68, 0.1, woodMat, 0, 2.4, -3.03, windowStation); // vertical mullion
+		box(1.46, 0.06, 0.1, woodMat, 0, 2.4, -3.03, windowStation); // horizontal mullion
+		const windowLight = new THREE.PointLight(0xffffff, 4, 6);
+		windowLight.position.set(0, 2.4, -2.2);
+		themed.push({ target: windowLight, token: '--color-accent', lighten: 0.35 });
+		applyToken(windowLight, '--color-accent', 0.35);
+		windowStation.add(windowLight);
+
+		// ---- the character: simple blocky humanoid, no rigging ----
+		const character = new THREE.Group();
+		scene.add(character);
+		box(0.16, 0.5, 0.18, sageMat, -0.12, 0.25, 0, character); // left leg
+		box(0.16, 0.5, 0.18, sageMat, 0.12, 0.25, 0, character); // right leg
+		box(0.46, 0.56, 0.26, accentMat, 0, 0.81, 0, character); // torso
+		box(0.12, 0.44, 0.14, sageMat, -0.31, 0.85, 0, character); // left arm
+		box(0.12, 0.44, 0.14, sageMat, 0.31, 0.85, 0, character); // right arm
+		box(0.32, 0.3, 0.28, paperMat, 0, 1.28, 0, character); // head
+
+		// Fixed floor coordinates the character walks between; keyed by the
+		// data-station-id values already on the accessible <summary> controls.
+		const STATION_POS: Record<string, { x: number; z: number }> = {
+			workbench: { x: -5, z: 0.1 },
+			desk: { x: -1.7, z: 0.1 },
+			corkboard: { x: 1.7, z: 0.1 },
+			window: { x: 5, z: 0.1 },
+		};
+
+		let currentStation = 'desk';
+		character.position.set(STATION_POS.desk.x, 0, STATION_POS.desk.z);
+
+		// ---- walk tween state ----
+		interface WalkTween {
+			fromX: number;
+			fromZ: number;
+			toX: number;
+			toZ: number;
+			start: number;
+			duration: number;
+		}
+		let tween: WalkTween | null = null;
+
+		// Overshoot easing echoing the site's --ease-spring token
+		// (cubic-bezier(0.34, 1.56, 0.64, 1)); CSS easings cannot drive WebGL
+		// transforms, so this is the equivalent ease-out-back curve.
+		function easeSpring(t: number): number {
+			const c1 = 1.2;
+			const c3 = c1 + 1;
+			return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+		}
+
+		function walkTo(stationId: string) {
+			const target = STATION_POS[stationId];
+			if (!target || stationId === currentStation) return;
+			currentStation = stationId;
+			if (prefersReduced) {
+				// No animated transition: place the character at the station.
+				tween = null;
+				character.position.set(target.x, 0, target.z);
+				character.rotation.set(0, 0, 0);
+				renderOnce();
+				return;
+			}
+			tween = {
+				fromX: character.position.x,
+				fromZ: character.position.z,
+				toX: target.x,
+				toZ: target.z,
+				start: performance.now(),
+				duration: 1000,
+			};
+			startLoop();
+		}
+
+		details.forEach((station) => {
+			station.addEventListener('toggle', () => {
+				if (station.open && station.dataset.stationId) {
+					walkTo(station.dataset.stationId);
+				}
+			});
+		});
+
+		// ---- animation loop: runs only while motion is allowed AND the scene
+		// is on screen; single frames are rendered on demand otherwise. ----
+		let rafId = 0;
+		let inView = false;
+
+		function renderOnce() {
+			renderer.render(scene, camera);
+		}
+
+		function frame(now: number) {
+			rafId = 0;
+			if (!host.isConnected) return; // element left the DOM: stop cleanly
+			const t = now / 1000;
+
+			if (tween) {
+				const p = Math.min((now - tween.start) / tween.duration, 1);
+				const e = easeSpring(p);
+				character.position.x = tween.fromX + (tween.toX - tween.fromX) * e;
+				character.position.z = tween.fromZ + (tween.toZ - tween.fromZ) * e;
+				// step bounce plus a lean into the direction of travel
+				character.position.y = Math.abs(Math.sin(p * Math.PI * 4)) * 0.07;
+				const dir = tween.toX >= tween.fromX ? 1 : -1;
+				character.rotation.y = Math.sin(p * Math.PI) * 0.4 * dir;
+				character.rotation.z = 0;
+				if (p >= 1) {
+					tween = null;
+					character.position.y = 0;
+					character.rotation.y = 0;
+				}
+			} else {
+				// idle bob and sway so the scene never looks frozen
+				character.position.y = 0.02 + Math.sin(t * 2.1) * 0.035;
+				character.rotation.y = Math.sin(t * 0.9) * 0.05;
+				character.rotation.z = Math.sin(t * 1.4) * 0.015;
+			}
+
+			renderer.render(scene, camera);
+			if (!prefersReduced && inView) rafId = requestAnimationFrame(frame);
+		}
+
+		function startLoop() {
+			if (!rafId && !prefersReduced && inView) rafId = requestAnimationFrame(frame);
+		}
+
+		function stopLoop() {
+			if (rafId) {
+				cancelAnimationFrame(rafId);
+				rafId = 0;
+			}
+		}
+
+		const viewObserver = new IntersectionObserver(
+			(entries) => {
+				entries.forEach((entry) => {
+					inView = entry.isIntersecting;
+					if (inView) startLoop();
+					else stopLoop();
+				});
+			},
+			{ threshold: 0.05 }
+		);
+		viewObserver.observe(host);
+
+		// ---- keep the reduced-motion flag live (change event, not a one-time
+		// read), same discipline as the component this replaced. ----
+		motionQuery.addEventListener('change', (event) => {
+			prefersReduced = event.matches;
+			if (prefersReduced) {
+				stopLoop();
+				tween = null;
+				const target = STATION_POS[currentStation];
+				character.position.set(target.x, 0, target.z);
+				character.rotation.set(0, 0, 0);
+				renderOnce();
+			} else {
+				startLoop();
+			}
+		});
+
+		// ---- theme changes: recolor materials/lights from the live tokens. ----
+		function applyTheme() {
+			themed.forEach(({ target, token, lighten }) => applyToken(target, token, lighten));
+			if (!rafId) renderOnce();
+		}
+		new MutationObserver(applyTheme).observe(document.documentElement, {
+			attributes: true,
+			attributeFilter: ['data-theme'],
+		});
+		window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme);
+
+		// ---- sizing: fit the orthographic frustum to the host's aspect. ----
+		function resize() {
+			const width = host.clientWidth;
+			const height = host.clientHeight;
+			if (!width || !height) return;
+			renderer.setSize(width, height);
+			const aspect = width / height;
+			// wide hosts fix the vertical extent; narrow hosts fix the
+			// horizontal extent so the whole room always stays in frame
+			const frustumWidth = Math.max(17.5, 9.5 * aspect);
+			const frustumHeight = frustumWidth / aspect;
+			camera.left = -frustumWidth / 2;
+			camera.right = frustumWidth / 2;
+			camera.top = frustumHeight / 2;
+			camera.bottom = -frustumHeight / 2;
+			camera.updateProjectionMatrix();
+			if (!rafId) renderOnce();
+		}
+
+		if ('ResizeObserver' in window) {
+			new ResizeObserver(resize).observe(host);
+		} else {
+			window.addEventListener('resize', resize);
+		}
+
+		resize();
+		renderOnce();
+		startLoop();
+	}
+</script>
+
+<style>
+	.room-heading {
+		font-size: 0.75rem;
+		font-weight: 400;
+		margin-bottom: var(--space-2);
+	}
+
+	.room-hint {
+		max-width: 60ch;
+		color: var(--color-text-muted);
+		font-size: 0.9rem;
+		margin-bottom: var(--space-5);
+	}
+
+	/* ---- 3D scene host: display:none until the enhancement script confirms
+	   WebGL and mounts a canvas, so no-JS / no-WebGL visitors never see an
+	   empty gap. Decorative only: aria-hidden in the markup and
+	   pointer-events: none here, the stations below stay the controls. ---- */
+	.room-scene {
+		display: none;
+		height: clamp(260px, 42vw, 420px);
+		margin-bottom: var(--space-4);
+		pointer-events: none;
+	}
+
+	.room-scene.is-active {
+		display: block;
+	}
+
+	.room-scene :global(canvas) {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	/* ---- room floor: 2x2 station grid on wide screens, single column on
+	   phones. The later 3D layer replaces this grid visually but keeps this
+	   DOM as its accessible fallback. ---- */
+	.room-floor {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-3);
+		align-items: start;
+	}
+
+	@media (max-width: 640px) {
+		.room-floor {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	/* ---- stations ---- */
+	.room-station {
+		min-width: 0;
+	}
+
+	.room-summary {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 4px;
+		padding: var(--space-3) var(--space-4);
+		cursor: pointer;
+		list-style: none;
+	}
+
+	.room-summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.station-hotspot {
+		font-size: 0.68rem;
+		color: var(--color-accent-small);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+	}
+
+	.station-heading {
+		font-size: 0.95rem;
+		color: var(--color-text);
+	}
+
+	/* ---- opened panel ---- */
+	.room-panel {
+		margin-top: var(--space-2);
+		padding: var(--space-4);
+	}
+
+	.room-bio {
+		font-size: 0.88rem;
+		line-height: 1.6;
+		color: var(--color-text);
+		margin: 0;
+	}
+
+	.room-bio + .room-tags {
+		margin-top: var(--space-3);
+	}
+
+	/* ---- tag chips with icons (workbench / desk) ---- */
+	.room-tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-2);
+		margin: 0;
+		padding: 0;
+	}
+
+	.room-tag {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 0.68rem;
+		padding: 3px 8px;
+		border: 1px solid var(--glass-border);
+		border-radius: var(--radius);
+		color: var(--color-text-muted);
+	}
+
+	.room-tag-icon {
+		width: 12px;
+		height: 12px;
+		flex: none;
+		fill: currentColor;
+	}
+
+	/* ---- project list (corkboard) ---- */
+	.room-projects {
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		padding: 0;
+	}
+
+	.room-project {
+		list-style: none;
+	}
+
+	.room-project + .room-project {
+		border-top: 1px solid var(--glass-border);
+	}
+
+	.room-project-link {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding: var(--space-2) 0;
+		transition: color var(--transition-fast);
+	}
+
+	.room-project-title {
+		font-size: 0.72rem;
+		color: var(--color-text);
+		transition: color var(--transition-fast);
+	}
+
+	.room-project-tagline {
+		font-size: 0.78rem;
+		line-height: 1.5;
+		color: var(--color-text-muted);
+	}
+
+	.room-project-link:hover .room-project-title,
+	.room-project-link:focus-visible .room-project-title {
+		color: var(--color-accent-small);
+	}
+
+	.room-project-link:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+
+	.room-projects + .room-link {
+		margin-top: var(--space-3);
+	}
+
+	/* ---- CTAs (window) ---- */
+	.room-ctas {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+	}
+
+	.room-cta-label {
+		font-size: 0.68rem;
+		color: var(--color-accent-small);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		margin: 0 0 4px;
+	}
+
+	.room-cta-desc {
+		font-size: 0.85rem;
+		color: var(--color-text);
+		margin: 0;
+	}
+
+	/* ---- shared inline link ---- */
+	.room-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		margin-top: var(--space-2);
+		font-size: 0.72rem;
+		color: var(--color-accent-small);
+		border-bottom: 1px solid transparent;
+		transition: border-color var(--transition-fast);
+	}
+
+	.room-link:hover,
+	.room-link:focus-visible {
+		border-color: var(--color-accent-small);
+	}
+
+	.room-link:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+
+	/* ---- reveal-on-scroll, matching the rest of the site ---- */
+	.fade-up {
+		opacity: 0;
+		transform: translateY(18px) scale(0.97);
+		transition:
+			opacity var(--duration-panel-open) var(--ease-spring),
+			transform var(--duration-panel-open) var(--ease-spring);
+		transition-delay: calc(var(--stagger, 0) * 70ms);
+	}
+
+	.fade-up.is-visible {
+		opacity: 1;
+		transform: none;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.fade-up {
+			transition: opacity 150ms var(--ease-standard);
+			transition-delay: 0ms;
+			transform: none;
+		}
+	}
+</style>

@@ -1,6 +1,5 @@
-// Skill group data: single source of truth for the "hidden layer" of the
-// network diagram (see NetworkExplorer.astro / network.ts) and for the
-// plain-text tag lists rendered inside each hidden-node section.
+// Skill group data: single source of truth for the tag lists rendered by the
+// skills workspace (see room.ts / SkillsRoom.astro).
 // Moved verbatim from the old Skills.astro so the tag lists are defined once
 // and never re-typed by hand.
 
@@ -74,6 +73,3 @@ export const foundationSkillGroups: SkillGroup[] = [
 		tags: ['Ansys', 'Cradle CFD', 'COMSOL Multiphysics', 'SAP', 'SimScape'],
 	},
 ];
-
-/** All 7 skill groups, in the order they appear as hidden-layer nodes. */
-export const skillGroups: SkillGroup[] = [...primarySkillGroups, ...foundationSkillGroups];
