@@ -1,9 +1,19 @@
 // Certifications and awards: single source of truth, shared by
 // Achievements.astro and the Community & Leadership room station.
+//
+// Every href is a public verification page confirmed by loading it and
+// checking the recipient/course fields; names match the credential pages
+// exactly (e.g. NVIDIA's "Disaster Risk Monitoring", not the shorthand).
+// Certifications with no public verifier (Caterpillar) stay unlinked rather
+// than pointing at login-walled pages.
 
 export interface Certification {
 	name: string;
 	org: string;
+	/** Public verification page for the credential. */
+	href?: string;
+	/** Real badge artwork (in /public), rendered as the featured credential. */
+	badgeImage?: string;
 }
 
 export interface Award {
@@ -12,12 +22,52 @@ export interface Award {
 }
 
 export const certifications: Certification[] = [
-	{ name: 'PyTorch Ambassador', org: 'Linux Foundation' },
-	{ name: 'AI Engineer for Data Scientists Associate', org: 'DataCamp' },
-	{ name: 'Disaster Monitoring Using Satellite Imagery', org: 'NVIDIA' },
-	{ name: 'Generative AI', org: 'NVIDIA' },
-	{ name: 'Getting Started with AI on Jetson Nano', org: 'NVIDIA' },
-	{ name: 'Getting Started with Deep Learning', org: 'NVIDIA' },
+	{
+		name: 'AI Engineer for Data Scientists Associate',
+		org: 'DataCamp',
+		href: 'https://www.datacamp.com/certificate/AEDS0010782540038',
+		badgeImage: '/badges/datacamp-ai-engineer-associate.png',
+	},
+	{
+		name: 'PyTorch Ambassador',
+		org: 'Linux Foundation',
+		href: 'https://www.credly.com/badges/2f16b71f-232b-4cad-aaca-2290267cc48a',
+	},
+	{
+		name: 'Disaster Risk Monitoring Using Satellite Imagery',
+		org: 'NVIDIA',
+		href: 'https://learn.nvidia.com/certificates?id=iOmLD1lTQzKjy4wu1GR5Tg',
+	},
+	{
+		name: 'Generative AI with Diffusion Models',
+		org: 'NVIDIA',
+		href: 'https://learn.nvidia.com/certificates?id=DqYN36mBRW-dOj4lBgK3TQ',
+	},
+	{
+		name: 'Getting Started with AI on Jetson Nano',
+		org: 'NVIDIA',
+		href: 'https://learn.nvidia.com/certificates?id=bioz1SUiQk6sFnoOwmtADQ',
+	},
+	{
+		name: 'Getting Started with Deep Learning',
+		org: 'NVIDIA',
+		href: 'https://learn.nvidia.com/certificates?id=MbpCSpxcRXuisyDfa28RRw',
+	},
+	{
+		name: 'Claude Code 101',
+		org: 'Anthropic',
+		href: 'https://verify.skilljar.com/c/md3i9nuj7id2',
+	},
+	{
+		name: 'Machine Learning with Python',
+		org: 'freeCodeCamp',
+		href: 'https://www.freecodecamp.org/certification/pacy_mugisho/machine-learning-with-python-v7',
+	},
+	{
+		name: 'Duolingo English Test: 130/160, Advanced',
+		org: 'Duolingo',
+		href: 'https://certs.duolingo.com/9netzm0km9zut59c',
+	},
 	{ name: 'Caterpillar Technician for the World', org: 'Caterpillar' },
 ];
 
