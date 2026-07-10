@@ -161,7 +161,7 @@ export const stations: Station[] = [
 			},
 			{
 				label: 'New roles',
-				description: 'Open to AI/ML engineering roles.',
+				description: 'Open to new opportunities.',
 				href: '#contact',
 				linkText: 'Go to section',
 			},
