@@ -54,6 +54,16 @@ const rest = certifications.filter((cert) => cert !== featured);
 						cert.href ? (
 							<li class="badge badge-linked glass glass-node">
 								<a class="badge-link" href={cert.href} target="_blank" rel="noopener noreferrer">
+									{cert.logo && (
+										<img
+											class="badge-logo"
+											src={cert.logo}
+											alt=""
+											width="320"
+											height="320"
+											loading="lazy"
+										/>
+									)}
 									<span class="badge-name">{cert.name}</span>
 									<span class="mono badge-org">{cert.org}</span>
 									<span class="mono badge-verify">
@@ -63,6 +73,16 @@ const rest = certifications.filter((cert) => cert !== featured);
 							</li>
 						) : (
 							<li class="badge glass glass-node">
+								{cert.logo && (
+									<img
+										class="badge-logo"
+										src={cert.logo}
+										alt=""
+										width="320"
+										height="320"
+										loading="lazy"
+									/>
+								)}
 								<span class="badge-name">{cert.name}</span>
 								<span class="mono badge-org">{cert.org}</span>
 							</li>
@@ -172,6 +192,16 @@ const rest = certifications.filter((cert) => cert !== featured);
 	.badge-link:focus-visible {
 		outline: 2px solid var(--color-accent);
 		outline-offset: 2px;
+	}
+
+	/* issuer tile: real glyph cropped from the certificate/logo asset; kept
+	   out of the baseline flow so the text alignment is unchanged */
+	.badge-logo {
+		flex: none;
+		align-self: center;
+		width: 28px;
+		height: 28px;
+		border-radius: 6px;
 	}
 
 	.badge-name {

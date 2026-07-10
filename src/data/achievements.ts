@@ -14,6 +14,9 @@ export interface Certification {
 	href?: string;
 	/** Real badge artwork (in /public), rendered as the featured credential. */
 	badgeImage?: string;
+	/** Small issuer tile (in /public), cropped from the real certificate or
+	 * official logo asset, shown on the credential chip. */
+	logo?: string;
 }
 
 export interface Award {
@@ -32,31 +35,37 @@ export const certifications: Certification[] = [
 		name: 'PyTorch Ambassador',
 		org: 'Linux Foundation',
 		href: 'https://www.credly.com/badges/2f16b71f-232b-4cad-aaca-2290267cc48a',
+		logo: '/badges/pytorch.png',
 	},
 	{
 		name: 'Disaster Risk Monitoring Using Satellite Imagery',
 		org: 'NVIDIA',
 		href: 'https://learn.nvidia.com/certificates?id=iOmLD1lTQzKjy4wu1GR5Tg',
+		logo: '/badges/nvidia.png',
 	},
 	{
 		name: 'Generative AI with Diffusion Models',
 		org: 'NVIDIA',
 		href: 'https://learn.nvidia.com/certificates?id=DqYN36mBRW-dOj4lBgK3TQ',
+		logo: '/badges/nvidia.png',
 	},
 	{
 		name: 'Getting Started with AI on Jetson Nano',
 		org: 'NVIDIA',
 		href: 'https://learn.nvidia.com/certificates?id=bioz1SUiQk6sFnoOwmtADQ',
+		logo: '/badges/nvidia.png',
 	},
 	{
 		name: 'Getting Started with Deep Learning',
 		org: 'NVIDIA',
 		href: 'https://learn.nvidia.com/certificates?id=MbpCSpxcRXuisyDfa28RRw',
+		logo: '/badges/nvidia.png',
 	},
 	{
 		name: 'Claude Code 101',
 		org: 'Anthropic',
 		href: 'https://verify.skilljar.com/c/md3i9nuj7id2',
+		logo: '/badges/anthropic.png',
 	},
 	{
 		name: 'Machine Learning with Python',
