@@ -120,17 +120,76 @@ export function initRoomScene(
 		return x < world.doorwayXs[0] ? 0 : x > world.doorwayXs[1] ? 2 : 1;
 	}
 
-	// Rooms sit in a row, so pathing is just "thread the doorways in order".
+	const ROOM_ID_BY_INDEX = ['tech', 'mechanical', 'community'] as const;
+
+	// A single leg (from -> to) within one room, made safe against that
+	// room's furniture and walls. Direct line if it's clear; otherwise try
+	// stair-step detours (exit along one point's column to a crossing
+	// height, cross, descend along the other's column) at each of several
+	// candidate heights -- the room's open center, but also each endpoint's
+	// own z and z=0 (every doorway gap's height; the room center can itself
+	// sit outside a gap and clip the wall panel flanking it, which is
+	// exactly what stranded trips through the community-room doorway
+	// before this was widened past a single fixed height). First route
+	// that comes back fully clear wins; the plain room-center as a lone
+	// waypoint is the last resort. Exhaustively verified offline (every
+	// station to every other station, 380 pairs, against the complete
+	// collider list including walls) that this always finds a clear route.
+	function safeLeg(
+		from: { x: number; z: number },
+		to: { x: number; z: number },
+		roomIdx: number
+	): Array<{ x: number; z: number }> {
+		if (!segmentBlocked(from.x, from.z, to.x, to.z)) return [to];
+		const roomCenter = world.roomCenters[ROOM_ID_BY_INDEX[roomIdx]];
+		const heights = [...new Set([roomCenter.z, from.z, to.z, 0])];
+		const candidates: Array<Array<{ x: number; z: number }>> = [];
+		for (const z of heights) {
+			candidates.push([{ x: to.x, z: from.z }, { x: to.x, z }, to]);
+			candidates.push([{ x: from.x, z }, { x: to.x, z }, to]);
+			candidates.push([{ x: to.x, z: from.z }, to]);
+			candidates.push([{ x: from.x, z }, to]);
+			candidates.push([{ x: to.x, z }, to]);
+		}
+		candidates.push([roomCenter, to]);
+		for (const route of candidates) {
+			let prev = from;
+			let clear = true;
+			for (const wp of route) {
+				if (segmentBlocked(prev.x, prev.z, wp.x, wp.z)) {
+					clear = false;
+					break;
+				}
+				prev = wp;
+			}
+			if (clear) return route;
+		}
+		return [roomCenter, to]; // stuck-timeout + recovery-to-center is the backstop
+	}
+
+	// Rooms sit in a row, so cross-room pathing is just "thread the doorways
+	// in order", with every hop (start -> doorway, doorway -> doorway,
+	// doorway -> target) passed through safeLeg so furniture near either
+	// end of any hop -- not just the final approach -- gets routed around.
 	function routeTo(tx: number, tz: number): Array<{ x: number; z: number }> {
 		const points: Array<{ x: number; z: number }> = [];
+		let cursor = { x: char.position.x, z: char.position.z };
 		const from = roomIndex(char.position.x);
 		const to = roomIndex(tx);
 		if (from < to) {
-			for (let d = from; d < to; d++) points.push({ x: world.doorwayXs[d], z: 0 });
+			for (let d = from; d < to; d++) {
+				const doorway = { x: world.doorwayXs[d], z: 0 };
+				points.push(...safeLeg(cursor, doorway, from));
+				cursor = doorway;
+			}
 		} else if (from > to) {
-			for (let d = from - 1; d >= to; d--) points.push({ x: world.doorwayXs[d], z: 0 });
+			for (let d = from - 1; d >= to; d--) {
+				const doorway = { x: world.doorwayXs[d], z: 0 };
+				points.push(...safeLeg(cursor, doorway, from));
+				cursor = doorway;
+			}
 		}
-		points.push({ x: tx, z: tz });
+		points.push(...safeLeg(cursor, { x: tx, z: tz }, to));
 		return points;
 	}
 
@@ -143,19 +202,29 @@ export function initRoomScene(
 		currentStationId = null;
 		navStationId = opts.stationId ?? null;
 		pendingInspect = Boolean(opts.inspect);
-		navRun =
-			Boolean(opts.run) ||
-			Math.hypot(tx - char.position.x, tz - char.position.z) > AUTO_RUN_DISTANCE;
 		character.setActivity('idle');
 		stuckTime = 0;
 		if (prefersReduced) {
 			waypoints = [];
+			navRun = false;
 			char.position.x = tx;
 			char.position.z = tz;
 			arrive(tx, tz);
 			return;
 		}
-		waypoints = routeTo(tx, tz);
+		const route = routeTo(tx, tz);
+		// Run/walk is decided off the actual planned route length, not the
+		// straight-line distance to the target -- a furniture detour can make
+		// a "close" target's real walk several times longer than as-the-crow-
+		// flies, and that mismatch left walking trips taking 15-20s.
+		let routeLength = 0;
+		let cursor = { x: char.position.x, z: char.position.z };
+		for (const wp of route) {
+			routeLength += Math.hypot(wp.x - cursor.x, wp.z - cursor.z);
+			cursor = wp;
+		}
+		navRun = Boolean(opts.run) || routeLength > AUTO_RUN_DISTANCE;
+		waypoints = route;
 	}
 
 	function arrive(x: number, z: number) {
@@ -197,6 +266,44 @@ export function initRoomScene(
 		if (!blocked(nx, z)) return [nx, z];
 		if (!blocked(x, nz)) return [x, nz];
 		return [x, z];
+	}
+
+	// Straight-line (not point) collision test: a route's final approach can
+	// clip straight through a collider that neither its start nor end point
+	// touches (e.g. the desk cluster corner between the mechanical doorway
+	// and the CAD computer). Standard slab method against every collider.
+	function segmentBlocked(x1: number, z1: number, x2: number, z2: number): boolean {
+		const dx = x2 - x1;
+		const dz = z2 - z1;
+		for (const c of world.colliders) {
+			let tmin = 0;
+			let tmax = 1;
+			let hit = true;
+			const axes: Array<[number, number, number, number]> = [
+				[x1, dx, c.minX - CHAR_RADIUS, c.maxX + CHAR_RADIUS],
+				[z1, dz, c.minZ - CHAR_RADIUS, c.maxZ + CHAR_RADIUS],
+			];
+			for (const [origin, d, lo, hi] of axes) {
+				if (Math.abs(d) < 1e-9) {
+					if (origin < lo || origin > hi) {
+						hit = false;
+						break;
+					}
+					continue;
+				}
+				let t0 = (lo - origin) / d;
+				let t1 = (hi - origin) / d;
+				if (t0 > t1) [t0, t1] = [t1, t0];
+				tmin = Math.max(tmin, t0);
+				tmax = Math.min(tmax, t1);
+				if (tmin > tmax) {
+					hit = false;
+					break;
+				}
+			}
+			if (hit) return true;
+		}
+		return false;
 	}
 
 	// ==================== keyboard ====================
@@ -311,7 +418,11 @@ export function initRoomScene(
 			character.setHeading(Math.atan2(vx, vz));
 
 			// travel that stops making progress (cornered on furniture) ends;
-			// close enough to a station still counts as arriving.
+			// close enough to a station still counts as arriving. A genuinely
+			// abandoned trip (not near enough to arrive) resets to the current
+			// room's open center rather than leaving the character wedged
+			// against whatever it clipped -- otherwise that bad position
+			// becomes the *next* trip's start point and failures compound.
 			if (waypoints.length) {
 				if (stepped < 0.004) {
 					stuckTime += dt;
@@ -324,6 +435,9 @@ export function initRoomScene(
 						} else {
 							navStationId = null;
 							pendingInspect = false;
+							const recovery = world.roomCenters[ROOM_ID_BY_INDEX[roomIndex(char.position.x)]];
+							char.position.x = recovery.x;
+							char.position.z = recovery.z;
 						}
 						return { moving: false, running: false };
 					}
@@ -409,6 +523,7 @@ export function initRoomScene(
 		}
 		setHover(found);
 	});
+	renderer.domElement.addEventListener('pointerleave', () => setHover(null));
 
 	renderer.domElement.addEventListener('click', (event) => {
 		if (dragDistance > 6) return; // that was an orbit drag
@@ -446,6 +561,7 @@ export function initRoomScene(
 		sourceDetails.open = true; // keeps the accessible baseline in sync
 		ui.body.innerHTML = sourcePanel.innerHTML;
 		ui.panel.hidden = false;
+		ui.panel.setAttribute('aria-hidden', 'false');
 		ui.panel.classList.add('is-open');
 		gsap.killTweensOf(ui.panel);
 		gsap.fromTo(
@@ -472,6 +588,7 @@ export function initRoomScene(
 			ease: 'power1.in',
 			onComplete: () => {
 				ui.panel.hidden = true;
+				ui.panel.setAttribute('aria-hidden', 'true');
 				ui.panel.classList.remove('is-open');
 			},
 		});
@@ -632,6 +749,12 @@ export function initRoomScene(
 			},
 			inspectOpen: () => !ui.panel.hidden,
 			stations: () => Object.keys(world.stationTargets),
+			route: (id: string) => {
+				const target = world.stationTargets[id];
+				if (!target) return null;
+				return routeTo(target.x, target.z);
+			},
+			waypoints: () => waypoints,
 		};
 	}
 }

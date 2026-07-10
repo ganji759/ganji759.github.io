@@ -35,6 +35,13 @@ export function createThemeKit() {
 		repeatX: number;
 		repeatY: number;
 	}> = [];
+	// Any other one-off canvas-textured material (e.g. the CAD screen) that
+	// needs to redraw from live tokens on theme change but doesn't fit the
+	// tiling floor pattern above.
+	const themedCanvases: Array<{
+		material: THREE.MeshBasicMaterial;
+		redraw: () => THREE.CanvasTexture;
+	}> = [];
 
 	function readToken(name: string): string {
 		const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -100,6 +107,12 @@ export function createThemeKit() {
 		return material;
 	}
 
+	function canvasMaterial(redraw: () => THREE.CanvasTexture): THREE.MeshBasicMaterial {
+		const material = new THREE.MeshBasicMaterial({ map: redraw() });
+		themedCanvases.push({ material, redraw });
+		return material;
+	}
+
 	function applyTheme() {
 		themedColors.forEach(({ target, token, lighten }) => applyToken(target, token, lighten));
 		themedFloors.forEach(({ material, baseToken, accentToken, repeatX, repeatY }) => {
@@ -107,9 +120,14 @@ export function createThemeKit() {
 			material.map = voxelTexture(readToken(baseToken), readToken(accentToken), repeatX, repeatY);
 			material.needsUpdate = true;
 		});
+		themedCanvases.forEach(({ material, redraw }) => {
+			material.map?.dispose();
+			material.map = redraw();
+			material.needsUpdate = true;
+		});
 	}
 
-	return { readToken, track, lambert, glow, floorMaterial, applyTheme };
+	return { readToken, track, lambert, glow, floorMaterial, canvasMaterial, applyTheme };
 }
 
 export type ThemeKit = ReturnType<typeof createThemeKit>;
@@ -408,13 +426,22 @@ export function buildWorld(kit: ThemeKit, projectIds: string[]): World {
 	const wallStartX = -24.6;
 	const wallStepX = 3.0;
 	const wallRowsY = [3.95, 3.05, 2.15];
+	// Columns 1 and 2 (x -21.6, -18.6) sit directly behind the desk and
+	// robot's collision footprints -- standing at the natural close offset
+	// (z -6.3, 1.45 in front of the wall) would land inside those colliders
+	// and permanently strand the character approaching from open floor.
+	// Verified with a static route/endpoint checker against every column;
+	// pulling those two back to z -3.9 clears both with margin, while 0 and
+	// 3 keep the tight offset since they're already clear.
+	const wallStandZ = [-6.3, -3.9, -3.9, -6.3];
 	projectIds.forEach((id, i) => {
-		const px = wallStartX + (i % WALL_COLS) * wallStepX;
+		const col = i % WALL_COLS;
+		const px = wallStartX + col * wallStepX;
 		const py = wallRowsY[Math.floor(i / WALL_COLS) % wallRowsY.length];
 		const screen = new THREE.Group();
 		screen.position.set(px, py, -7.75);
 		group.add(screen);
-		registerStation(id, screen, { x: px, z: -6.3, yaw: Math.PI });
+		registerStation(id, screen, { x: px, z: wallStandZ[col], yaw: Math.PI });
 		box(1.5, 0.95, 0.08, darkMat, 0, 0, 0, screen);
 		box(1.34, 0.79, 0.03, i % 3 === 0 ? sageGlow : screenGlow, 0, 0, 0.06, screen, false);
 	});
@@ -500,9 +527,13 @@ export function buildWorld(kit: ThemeKit, projectIds: string[]): World {
 		cylinder(0.01, 0.22, 0.5, accentMat, cx, 0.25, cz, group);
 	}
 
-	// decorative car on a two-post lift (the "cars" corner of the shop)
+	// decorative car on a two-post lift (the "cars" corner of the shop).
+	// Shifted 0.5 left of its original x=5.5: at 5.5 its (radius-padded)
+	// collider reached x=7.85, swallowing the cad-computer station's stand
+	// point at (7.6, -4.8) and permanently stranding the character against
+	// this collider's edge whenever that station was the nav target.
 	const carLift = new THREE.Group();
-	carLift.position.set(5.5, 0, -4.5);
+	carLift.position.set(5.0, 0, -4.5);
 	group.add(carLift);
 	for (const px of [-1.6, 1.6]) box(0.3, 2.5, 0.3, metalMat, px, 1.25, 0, carLift);
 	for (const px of [-1.2, 1.2]) box(0.9, 0.12, 1.6, metalMat, px, 1.3, 0, carLift);
@@ -517,7 +548,7 @@ export function buildWorld(kit: ThemeKit, projectIds: string[]): World {
 	]) {
 		cylinder(0.28, 0.28, 0.2, darkMat, wx, 1.42, wz, carLift).rotation.x = Math.PI / 2;
 	}
-	addCollider(5.5, -4.5, 4.0, 2.2);
+	addCollider(5.0, -4.5, 4.0, 2.2);
 
 	// decorative diesel engine block on a stand (the Caterpillar years)
 	const engine = new THREE.Group();
@@ -550,7 +581,7 @@ export function buildWorld(kit: ThemeKit, projectIds: string[]): World {
 	table(2.6, 1.3, cadComputer);
 	const cadScreen = new THREE.Mesh(
 		new THREE.BoxGeometry(1.38, 0.86, 0.03),
-		new THREE.MeshBasicMaterial({ map: cadWireframeTexture(kit) })
+		kit.canvasMaterial(() => cadWireframeTexture(kit))
 	);
 	box(0.5, 0.05, 0.32, darkMat, 0, 1.12, 0.1, cadComputer);
 	box(0.12, 0.32, 0.12, darkMat, 0, 1.28, 0, cadComputer);
@@ -630,7 +661,9 @@ export function buildWorld(kit: ThemeKit, projectIds: string[]): World {
 	const stage = new THREE.Group();
 	stage.position.set(18, 0, -5.6);
 	group.add(stage);
-	registerStation('stage', stage, { x: 17.4, z: -5.2, yaw: 0 });
+	// Stand point kept 1.2 off the podium's x (17.4 sat only 0.1 clear of its
+	// padded collider -- any departure angle immediately re-clipped it).
+	registerStation('stage', stage, { x: 18.6, z: -5.2, yaw: 0 });
 	const platform = box(6, 0.5, 3.2, woodMat, 0, 0.25, 0, stage);
 	walkables.push(platform);
 	box(1.2, 0.25, 0.5, woodMat, 0, 0.125, 1.85, stage); // step

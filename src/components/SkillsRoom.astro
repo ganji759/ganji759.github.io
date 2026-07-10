@@ -41,17 +41,27 @@ import { rooms, stations } from '../data/room';
 		</nav>
 
 		<div class="room-scene-wrap">
-			{/* 3D enhancement layer: decorative only, hidden until the script
-			    below confirms WebGL is available and mounts a renderer inside
-			    it. With JS disabled or WebGL unavailable this stays
-			    display:none and the grouped stations below remain the entire
-			    experience, unchanged. */}
-			<div class="room-scene" data-room-scene aria-hidden="true"></div>
+			{/* 3D enhancement layer: hidden until the script below confirms
+			    WebGL is available and mounts a renderer inside it (stays
+			    display:none otherwise, no-JS/no-WebGL visitors never see an
+			    empty gap). It becomes keyboard-focusable once mounted (WASD
+			    driving), so it can't be aria-hidden -- that combination is an
+			    accessibility-tree violation (focusable content must not be
+			    hidden from AT). It's still a redundant, decorative-equivalent
+			    view of the accessible station grid below, so one short label
+			    is enough; nothing here needs live-region announcements. */}
+			<div
+				class="room-scene"
+				data-room-scene
+				aria-label="Interactive 3D preview of the skills workspace below"
+			></div>
 
 			{/* Floating inspect panel: populated by cloning the matching
 			    accessible station panel's real, already-rendered content, so
 			    there is exactly one source of truth for what it says. Empty
-			    and hidden until a station is inspected. */}
+			    and hidden until a station is inspected; room-scene.ts toggles
+			    aria-hidden in step with open/close so its cloned links only
+			    enter the accessibility tree while actually visible. */}
 			<div class="room-inspect glass" data-room-inspect hidden aria-hidden="true">
 				<button type="button" class="room-inspect-close" data-room-inspect-close aria-label="Close">
 					&times;

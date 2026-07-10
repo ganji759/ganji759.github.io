@@ -27,6 +27,21 @@ const socialImageURL = new URL('/social-card.png', Astro.site);
 		<meta name="description" content={description} />
 		<meta name="generator" content={Astro.generator} />
 
+		<!-- Resolve the theme before first paint: astro's default <script> is a
+		     deferred module that only runs after parse, which would flash dark
+		     for light-mode/light-stored visitors since data-theme="dark" above
+		     is the pre-JS default. is:inline runs synchronously, in place, here. -->
+		<script is:inline>
+			try {
+				const stored = localStorage.getItem('theme');
+				const theme =
+					stored ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+				document.documentElement.setAttribute('data-theme', theme);
+			} catch {
+				/* localStorage/matchMedia unavailable: dark default stands */
+			}
+		</script>
+
 		<!-- Favicon -->
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="alternate icon" href="/favicon.ico" sizes="any" />
@@ -43,7 +58,8 @@ const socialImageURL = new URL('/social-card.png', Astro.site);
 		<link rel="canonical" href={canonicalURL} />
 		<meta name="author" content="Pacifique Mugisho" />
 		<meta name="robots" content="index, follow" />
-		<meta name="theme-color" content="#0f1317" />
+		<meta name="theme-color" content="#0f1317" media="(prefers-color-scheme: dark)" />
+		<meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)" />
 
 		<!-- Open Graph -->
 		<meta property="og:type" content="website" />
@@ -97,27 +113,17 @@ const socialImageURL = new URL('/social-card.png', Astro.site);
 		</main>
 
 		<script>
-			// Minimal theme toggle: honors prefers-color-scheme on first visit,
-			// persists explicit choice in localStorage.
+			// Theme is already resolved pre-paint by the is:inline script in
+			// <head>; this just syncs the toggle label to it and wires the click.
 			const root = document.documentElement;
 			const toggle = document.getElementById('theme-toggle');
-
-			function getStoredTheme() {
-				return localStorage.getItem('theme');
-			}
 
 			function applyTheme(theme: string) {
 				root.setAttribute('data-theme', theme);
 				if (toggle) toggle.textContent = theme === 'dark' ? 'DARK' : 'LIGHT';
 			}
 
-			const stored = getStoredTheme();
-			if (stored) {
-				applyTheme(stored);
-			} else {
-				const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
-				applyTheme(prefersLight ? 'light' : 'dark');
-			}
+			applyTheme(root.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
 
 			toggle?.addEventListener('click', () => {
 				const current = root.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
