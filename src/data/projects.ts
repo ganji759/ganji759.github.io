@@ -158,22 +158,6 @@ export const projects: Project[] = [
 		},
 	},
 	{
-		slug: 'career-ops',
-		title: 'career-ops',
-		tagline: 'A personalized, extended fork of an open-source Claude-Code job-search pipeline.',
-		description: [
-			'Customized the scoring system and portal list on top of an open-source base; not built from scratch.',
-			'Built a daily-apply-prep automation: Windows Task Scheduler stages up to 3 review-ready application packages every morning. It never auto-submits.',
-		],
-		tags: ['Claude Code', 'Automation', 'Windows Task Scheduler'],
-		metric: { value: '3', label: 'applications sent, 64+ roles evaluated' },
-		repoStatus: 'public',
-		attribution: 'Personalized fork of the open-source santifer/career-ops.',
-		links: {
-			code: 'https://github.com/ganji759/career-ops',
-		},
-	},
-	{
 		slug: 'excalidraw-diagram-studio',
 		title: 'Excalidraw Diagram Studio',
 		tagline: 'Turns a natural-language prompt into an editable Excalidraw diagram.',
@@ -231,19 +215,6 @@ export const projects: Project[] = [
 		tags: ['YOLO11', 'ExecuTorch', 'Android', 'Quantization', 'NMS'],
 		repoStatus: 'private',
 		badge: 'Private repo - code on request',
-		links: {},
-	},
-	{
-		slug: 'geoai-zindi',
-		title: 'geoai_zindi',
-		tagline: "A competition entry for Zindi's GeoAI Aquaculture Ponds challenge.",
-		description: [
-			"Entry to Zindi's GeoAI Aquaculture Ponds competition.",
-			'Not published on GitHub; referenced here by name only.',
-		],
-		tags: ['GeoAI', 'Zindi'],
-		repoStatus: 'unpublished',
-		badge: 'Case study - not published',
 		links: {},
 	},
 ];
