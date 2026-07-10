@@ -1,103 +1,126 @@
 ---
-// Skills room, foundation layer: replaces the neural-network diagram with a
-// workspace "room" of four stations (Workbench, Desk, Corkboard, Window).
-// A later step layers a 3D scene with a walking character on top of this
-// markup; THIS component is the complete, accessible, zero-JS baseline that
-// the 3D layer will progressively enhance, so everything below must stand on
-// its own.
-//
-// Accessibility discipline (same as the diagram it replaces): every station
-// is a native <details>/<summary> disclosure, fully keyboard operable and
-// functional with JavaScript disabled. The only <script> is the same
-// scroll-reveal IntersectionObserver pattern used by every other section,
-// with a noscript override forcing content visible and a
-// prefers-reduced-motion block dropping the reveal to an opacity-only fade.
-import { stations } from '../data/room';
+// Skills world: two rooms (Tech & AI, Mechanical Engineering) the character
+// walks between. This markup is the complete, accessible, zero-JS baseline:
+// every station is a native <details>/<summary> disclosure, grouped under a
+// real heading per room, fully keyboard operable and functional with
+// JavaScript disabled. A 2D character (a plain SVG, styled entirely off this
+// site's live CSS custom properties, no JS-driven recoloring needed) and a
+// 3D room scene layer on top of it are both progressive enhancements; if
+// WebGL or JS is unavailable, this grid stays the entire experience.
+import { rooms, stations } from '../data/room';
 ---
 
 <section id="skills" class="room-section section container">
 	<h3 class="mono room-heading">Skills workspace</h3>
 	<p class="room-hint fade-up" style="--stagger: 0">
-		A tour of the workspace, station by station: the workbench where the mechanical foundation
-		lives, the desk where the AI/ML practice runs, the corkboard of shipped projects, and the
-		window for what comes next.
+		Walk the space, room by room: the desk and the robot where the AI/ML practice runs, the
+		corkboard of shipped projects, the window for what comes next, and next door, the engine and
+		the drafting table where the mechanical foundation lives.
 	</p>
 
-	{/* 3D enhancement layer: decorative only, hidden until the script below
-	    confirms WebGL is available and mounts a renderer inside it. With JS
-	    disabled or WebGL unavailable this stays display:none and the grid of
-	    stations below remains the entire experience, unchanged. */}
-	<div class="room-scene fade-up" style="--stagger: 1" data-room-scene aria-hidden="true"></div>
-
-	<div class="room-floor fade-up" style="--stagger: 2" data-room>
-		{
-			stations.map((station) => (
-				<details class="room-station" data-station-id={station.id}>
-					<summary class="glass glass-node room-summary">
-						<span class="station-hotspot mono">{station.hotspot}</span>
-						<span class="station-heading">{station.heading}</span>
-					</summary>
-
-					<div class="room-panel glass">
-						{station.bio && <p class="room-bio">{station.bio}</p>}
-
-						{station.tags && (
-							<ul role="list" class="room-tags">
-								{station.tags.map((tag) => (
-									<li class="room-tag mono">
-										{tag.icon && (
-											<svg
-												class="room-tag-icon"
-												viewBox="0 0 24 24"
-												aria-hidden="true"
-												focusable="false"
-											>
-												<path d={tag.icon.path} />
-											</svg>
-										)}
-										<span>{tag.label}</span>
-									</li>
-								))}
-							</ul>
-						)}
-
-						{station.projects && (
-							<ul role="list" class="room-projects">
-								{station.projects.map((project) => (
-									<li class="room-project">
-										<a class="room-project-link" href={project.href}>
-											<span class="room-project-title mono">{project.title}</span>
-											<span class="room-project-tagline">{project.tagline}</span>
-										</a>
-									</li>
-								))}
-							</ul>
-						)}
-
-						{station.moreLink && (
-							<a class="room-link mono" href={station.moreLink.href}>
-								{station.moreLink.label} <span aria-hidden="true">&rarr;</span>
-							</a>
-						)}
-
-						{station.ctas && (
-							<div class="room-ctas">
-								{station.ctas.map((cta) => (
-									<div class="room-cta">
-										<p class="room-cta-label mono">{cta.label}</p>
-										<p class="room-cta-desc">{cta.description}</p>
-										<a class="room-link mono" href={cta.href}>
-											{cta.linkText} <span aria-hidden="true">&rarr;</span>
-										</a>
-									</div>
-								))}
-							</div>
-						)}
-					</div>
-				</details>
-			))
-		}
+	{/* 3D + 2D enhancement layer: decorative only, hidden until the script
+	    below confirms WebGL is available and mounts a renderer inside it.
+	    With JS disabled or WebGL unavailable this stays display:none and the
+	    grouped stations below remain the entire experience, unchanged. */}
+	<div class="room-scene fade-up" style="--stagger: 1" data-room-scene aria-hidden="true">
+		<div class="room-character" data-character data-state="idle" aria-hidden="true">
+			<div class="char-body">
+				<svg class="char-svg" viewBox="-16 -48 32 48">
+					<g class="char-leg char-leg--l">
+						<rect x="-6" y="-16" width="6" height="16" rx="1.5" />
+					</g>
+					<g class="char-leg char-leg--r">
+						<rect x="0" y="-16" width="6" height="16" rx="1.5" />
+					</g>
+					<rect class="char-torso" x="-9" y="-36" width="18" height="20" rx="3" />
+					<g class="char-arm char-arm--l">
+						<rect x="-13" y="-34" width="5" height="15" rx="1.5" />
+					</g>
+					<g class="char-arm char-arm--r">
+						<rect x="8" y="-34" width="5" height="15" rx="1.5" />
+					</g>
+					<rect class="char-head" x="-7" y="-48" width="14" height="12" rx="3" />
+				</svg>
+			</div>
+		</div>
 	</div>
+
+	{
+		rooms.map((room) => (
+			<div class="room-group">
+				<h4 class="mono room-group-heading">{room.label}</h4>
+				<div class="room-floor">
+					{stations
+						.filter((station) => station.room === room.id)
+						.map((station) => (
+							<details class="room-station" data-station-id={station.id} data-activity={station.activity}>
+								<summary class="glass glass-node room-summary">
+									<span class="station-hotspot mono">{station.hotspot}</span>
+									<span class="station-heading">{station.heading}</span>
+								</summary>
+
+								<div class="room-panel glass">
+									{station.bio && <p class="room-bio">{station.bio}</p>}
+
+									{station.tags && (
+										<ul role="list" class="room-tags">
+											{station.tags.map((tag) => (
+												<li class="room-tag mono">
+													{tag.icon && (
+														<svg
+															class="room-tag-icon"
+															viewBox="0 0 24 24"
+															aria-hidden="true"
+															focusable="false"
+														>
+															<path d={tag.icon.path} />
+														</svg>
+													)}
+													<span>{tag.label}</span>
+												</li>
+											))}
+										</ul>
+									)}
+
+									{station.projects && (
+										<ul role="list" class="room-projects">
+											{station.projects.map((project) => (
+												<li class="room-project">
+													<a class="room-project-link" href={project.href}>
+														<span class="room-project-title mono">{project.title}</span>
+														<span class="room-project-tagline">{project.tagline}</span>
+													</a>
+												</li>
+											))}
+										</ul>
+									)}
+
+									{station.moreLink && (
+										<a class="room-link mono" href={station.moreLink.href}>
+											{station.moreLink.label} <span aria-hidden="true">&rarr;</span>
+										</a>
+									)}
+
+									{station.ctas && (
+										<div class="room-ctas">
+											{station.ctas.map((cta) => (
+												<div class="room-cta">
+													<p class="room-cta-label mono">{cta.label}</p>
+													<p class="room-cta-desc">{cta.description}</p>
+													<a class="room-link mono" href={cta.href}>
+														{cta.linkText} <span aria-hidden="true">&rarr;</span>
+													</a>
+												</div>
+											))}
+										</div>
+									)}
+								</div>
+							</details>
+						))}
+				</div>
+			</div>
+		))
+	}
 </section>
 
 <noscript>
@@ -134,15 +157,16 @@ import { stations } from '../data/room';
 </script>
 
 <script>
-	// Loader for the 3D enhancement layer; the scene itself lives in
+	// Loader for the 3D + 2D enhancement layer; the scene itself lives in
 	// src/scripts/room-scene.ts. three.js is the entire JS payload of the
 	// site (~130 KB gzipped), so the scene module is pulled in with a
 	// code-split dynamic import(), and only after BOTH gates pass: a cheap
 	// WebGL probe (no-WebGL visitors never download it) and the skills
 	// section approaching the viewport (everyone else defers it out of the
-	// critical path). If either gate fails, the accessible station grid
-	// below stays the entire experience, unchanged.
+	// critical path). If either gate fails, the grouped station grid below
+	// stays the entire experience, unchanged.
 	const sceneHost = document.querySelector<HTMLElement>('[data-room-scene]');
+	const characterEl = document.querySelector<HTMLElement>('[data-character]');
 	const stationDetails = document.querySelectorAll<HTMLDetailsElement>(
 		'.room-station[data-station-id]'
 	);
@@ -159,11 +183,12 @@ import { stations } from '../data/room';
 		}
 	}
 
-	if (sceneHost && stationDetails.length > 0 && webglAvailable()) {
+	if (sceneHost && characterEl && stationDetails.length > 0 && webglAvailable()) {
 		const host = sceneHost;
+		const character = characterEl;
 		const mount = () => {
 			import('../scripts/room-scene').then(
-				({ initRoomScene }) => initRoomScene(host, stationDetails),
+				({ initRoomScene }) => initRoomScene(host, character, stationDetails),
 				() => {
 					/* chunk failed to load (offline, blocked): the accessible
 					   station grid below is the whole experience, as with no JS */
@@ -200,7 +225,7 @@ import { stations } from '../data/room';
 	}
 
 	.room-hint {
-		max-width: 60ch;
+		max-width: 62ch;
 		color: var(--color-text-muted);
 		font-size: 0.9rem;
 		margin-bottom: var(--space-5);
@@ -209,12 +234,15 @@ import { stations } from '../data/room';
 	/* ---- 3D scene host: display:none until the enhancement script confirms
 	   WebGL and mounts a canvas, so no-JS / no-WebGL visitors never see an
 	   empty gap. Decorative only: aria-hidden in the markup and
-	   pointer-events: none here, the stations below stay the controls. ---- */
+	   pointer-events: none here except the canvas itself, which needs
+	   pointer events for the click-to-inspect raycasting. The stations below
+	   remain the real, always-available controls regardless. ---- */
 	.room-scene {
 		display: none;
-		height: clamp(260px, 42vw, 420px);
+		position: relative;
+		height: clamp(300px, 46vw, 460px);
 		margin-bottom: var(--space-4);
-		pointer-events: none;
+		overflow: hidden;
 	}
 
 	.room-scene.is-active {
@@ -225,11 +253,180 @@ import { stations } from '../data/room';
 		display: block;
 		width: 100%;
 		height: 100%;
+		cursor: pointer;
 	}
 
-	/* ---- room floor: 2x2 station grid on wide screens, single column on
-	   phones. The later 3D layer replaces this grid visually but keeps this
-	   DOM as its accessible fallback. ---- */
+	/* Floating room labels: created dynamically by room-scene.ts (they exist
+	   only once the 3D layer mounts), so this rule must be :global -- Astro's
+	   scoped-style attribute is only added to elements present in this
+	   template at build time. */
+	.room-scene :global(.room-scene-label) {
+		position: absolute;
+		top: 0;
+		left: 0;
+		transform-origin: center;
+		translate: -50% -100%;
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+		text-transform: uppercase;
+		letter-spacing: 0.1em;
+		color: var(--color-text-muted);
+		white-space: nowrap;
+		pointer-events: none;
+	}
+
+	/* ---- 2D character: a plain SVG positioned over the 3D canvas. Its
+	   screen position is set each frame by room-scene.ts (projecting the
+	   character's room coordinates through the fixed 3D camera), so this
+	   stays a flat, cheap DOM element instead of extra WebGL geometry. Colors
+	   come straight from the site's live tokens, no JS recoloring needed. ---- */
+	.room-character {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 40px;
+		height: 60px;
+		margin-left: -20px;
+		margin-top: -60px;
+		pointer-events: none;
+		will-change: transform;
+	}
+
+	.char-svg {
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+
+	.char-torso {
+		fill: var(--color-accent);
+	}
+
+	.char-head {
+		fill: var(--color-text);
+	}
+
+	.char-leg rect,
+	.char-arm rect {
+		fill: var(--color-accent-alt);
+	}
+
+	@keyframes char-idle-bob {
+		0%,
+		100% {
+			transform: translateY(0);
+		}
+		50% {
+			transform: translateY(-2px);
+		}
+	}
+
+	.room-character[data-state='idle'] .char-body,
+	.room-character[data-state='walking'] .char-body {
+		animation: char-idle-bob 2.2s ease-in-out infinite;
+	}
+
+	@keyframes char-walk-leg-l {
+		0%,
+		100% {
+			transform: rotate(20deg);
+		}
+		50% {
+			transform: rotate(-20deg);
+		}
+	}
+	@keyframes char-walk-leg-r {
+		0%,
+		100% {
+			transform: rotate(-20deg);
+		}
+		50% {
+			transform: rotate(20deg);
+		}
+	}
+	@keyframes char-walk-arm-l {
+		0%,
+		100% {
+			transform: rotate(-16deg);
+		}
+		50% {
+			transform: rotate(16deg);
+		}
+	}
+	@keyframes char-walk-arm-r {
+		0%,
+		100% {
+			transform: rotate(16deg);
+		}
+		50% {
+			transform: rotate(-16deg);
+		}
+	}
+
+	.char-leg--l,
+	.char-leg--r {
+		transform-origin: 0px -16px;
+	}
+	.char-arm--l,
+	.char-arm--r {
+		transform-origin: 0px -34px;
+	}
+
+	.room-character[data-state='walking'] .char-leg--l {
+		animation: char-walk-leg-l 0.5s ease-in-out infinite;
+	}
+	.room-character[data-state='walking'] .char-leg--r {
+		animation: char-walk-leg-r 0.5s ease-in-out infinite;
+	}
+	.room-character[data-state='walking'] .char-arm--l {
+		animation: char-walk-arm-l 0.5s ease-in-out infinite;
+	}
+	.room-character[data-state='walking'] .char-arm--r {
+		animation: char-walk-arm-r 0.5s ease-in-out infinite;
+	}
+
+	/* sit: legs fold forward, as if resting under a desk/table */
+	.room-character[data-state='sit'] .char-leg--l {
+		transform: rotate(78deg);
+	}
+	.room-character[data-state='sit'] .char-leg--r {
+		transform: rotate(78deg);
+	}
+
+	/* work: one arm cycles like it's turning a wrench or typing */
+	@keyframes char-work-arm {
+		0%,
+		100% {
+			transform: rotate(-26deg);
+		}
+		50% {
+			transform: rotate(14deg);
+		}
+	}
+	.room-character[data-state='work'] .char-arm--r {
+		animation: char-work-arm 0.9s ease-in-out infinite;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.room-character * {
+			animation: none !important;
+		}
+	}
+
+	/* ---- room groups: each room gets its own labeled sub-heading and
+	   station grid, 2x2 on wide screens, single column on phones. ---- */
+	.room-group + .room-group {
+		margin-top: var(--space-5);
+	}
+
+	.room-group-heading {
+		font-size: 0.72rem;
+		color: var(--color-text-muted);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		margin-bottom: var(--space-3);
+	}
+
 	.room-floor {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -291,7 +488,7 @@ import { stations } from '../data/room';
 		margin-top: var(--space-3);
 	}
 
-	/* ---- tag chips with icons (workbench / desk) ---- */
+	/* ---- tag chips with icons ---- */
 	.room-tags {
 		display: flex;
 		flex-wrap: wrap;
