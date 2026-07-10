@@ -15,6 +15,7 @@ const hasLink = Boolean(links.code || links.live || links.demo);
 ---
 
 <article
+	id={project.slug}
 	class:list={['project-card', 'glass', 'glass-node', 'fade-up', { 'project-card--featured': featured }]}
 	style={`--stagger: ${index}`}
 >

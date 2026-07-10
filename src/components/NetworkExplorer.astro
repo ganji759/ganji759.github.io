@@ -105,7 +105,7 @@ import { getTagIcon } from '../data/icons';
 									)}
 									{node.href && (
 										<a class="net-panel-link mono" href={node.href}>
-											Go to section <span aria-hidden="true">&rarr;</span>
+											{node.linkLabel ?? 'Go to section'} <span aria-hidden="true">&rarr;</span>
 										</a>
 									)}
 								</div>
@@ -664,6 +664,27 @@ import { getTagIcon } from '../data/icons';
 	.net-column--output {
 		align-items: flex-end;
 		flex: 0 1 220px;
+	}
+
+	/* Output layer holds 12 project nodes + 2 CTA nodes: a single stacked
+	   column at that count would force every other column to stretch to
+	   match its height (see .net-columns' default stretch alignment), so
+	   past the compact breakpoint it becomes a 2-up grid instead, keeping
+	   its row count (and therefore the whole diagram's height) close to the
+	   7-item hidden column. Edge math in the script above reads each node's
+	   live bounding box, so the grid vs. flex-column layout choice here
+	   needs no corresponding JS change. */
+	@media (min-width: 641px) {
+		.net-column--output {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(140px, 1fr));
+			grid-auto-rows: min-content;
+			align-content: center;
+			justify-items: end;
+			row-gap: var(--space-2);
+			column-gap: var(--space-2);
+			flex: 0 1 380px;
+		}
 	}
 
 	/* ---- nodes ---- */

@@ -1,14 +1,20 @@
 // Data model for the neural-network skills diagram rendered by
 // NetworkExplorer.astro. Three real layers (input -> hidden -> output) plus
-// one CTA node, styled with the .glass-node--input/--hidden/--output/--cta
+// two CTA nodes, styled with the .glass-node--input/--hidden/--output/--cta
 // variants already defined in global.css.
 //
 // Content here is grounded in already-verified copy: input-layer descriptions
-// paraphrase About.astro, the CTA description reuses Contact.astro's heading
-// verbatim, and hidden-layer tags/labels are re-exported unchanged from
-// skills.ts (moved here once, not re-typed).
+// paraphrase About.astro, hidden-layer tags/labels are re-exported unchanged
+// from skills.ts, and output nodes are the actual projects from projects.ts
+// (title/tagline/description/metric, reused verbatim rather than re-typed).
+//
+// hidden -> output edges are NOT a dumb fully-connected mesh: each project
+// only connects to the skill groups whose tags it actually lists (see
+// PROJECT_SKILL_LINKS below), so tracing a project back through the diagram
+// reflects a real tool/skill relationship instead of a decorative one.
 
 import { skillGroups } from './skills';
+import { projects } from './projects';
 
 export type NodeLayer = 'input' | 'hidden' | 'output' | 'cta';
 export type EdgeRole = 'amber' | 'sage';
@@ -22,14 +28,15 @@ export interface NetworkNode {
 	/** Skill tags shown in the node's panel (hidden nodes only). */
 	tags?: string[];
 	/**
-	 * Short, real content snippets shown in output-node panels (title/metric
-	 * pairs pulled straight from projects.ts, Research.astro, and
-	 * Leadership.astro) so exploring the diagram resolves into actual payload
-	 * instead of a bare "see the X this feeds into" + link.
+	 * Short, real content snippets shown in output-node panels, pulled
+	 * straight from projects.ts, so exploring the diagram resolves into
+	 * actual payload instead of a bare "see the X this feeds into" + link.
 	 */
 	highlights?: string[];
 	/** In-page anchor the node's panel links to (output/cta nodes only). */
 	href?: string;
+	/** Link text shown before the arrow; defaults to "Go to section". */
+	linkLabel?: string;
 }
 
 export interface NetworkEdge {
@@ -62,59 +69,82 @@ export const hiddenNodes: NetworkNode[] = skillGroups.map((group, index) => ({
 	tags: group.tags,
 }));
 
-export const outputNodes: NetworkNode[] = [
+const hiddenIndexByLabel = new Map(skillGroups.map((group, index) => [group.label, index]));
+
+function hiddenIds(...labels: string[]): string[] {
+	return labels.map((label) => `hidden-${hiddenIndexByLabel.get(label)}`);
+}
+
+/**
+ * Which hidden (skill-group) nodes each project genuinely draws on, judged
+ * from the tags already listed on that project in projects.ts. Skipped when
+ * a project's tags don't map onto any of the 7 skill groups (no group is
+ * invented to force a connection).
+ */
+const PROJECT_SKILL_LINKS: Record<string, string[]> = {
+	heron: hiddenIds('AI / ML', 'Languages', 'Frameworks', 'Databases'),
+	hodari: hiddenIds('AI / ML', 'Frameworks', 'Cloud & DevOps'),
+	sentilates: hiddenIds('Frameworks', 'Cloud & DevOps', 'Databases'),
+	'shamba-ai': hiddenIds('AI / ML'),
+	'flood-prediction': hiddenIds('AI / ML', 'Cloud & DevOps'),
+	'pinns-workshop': hiddenIds('AI / ML'),
+	'career-ops': hiddenIds('AI / ML'),
+	'excalidraw-diagram-studio': hiddenIds('AI / ML', 'Frameworks'),
+	'yolov26-inventory-counter': hiddenIds('AI / ML'),
+	'multilingual-health-assistant': hiddenIds('AI / ML'),
+	'on-device-image-detection': hiddenIds('AI / ML'),
+	'geoai-zindi': hiddenIds('AI / ML'),
+};
+
+const projectOutputNodes: NetworkNode[] = projects.map((project) => ({
+	id: `output-${project.slug}`,
+	layer: 'output',
+	label: project.title,
+	description: project.tagline,
+	highlights: [
+		...project.description.slice(0, 2),
+		...(project.metric ? [`${project.metric.value} ${project.metric.label}`] : []),
+	],
+	href: `#${project.slug}`,
+	linkLabel: 'View project',
+}));
+
+const ctaNodes: NetworkNode[] = [
 	{
-		id: 'output-projects',
-		layer: 'output',
-		label: 'Projects',
-		description: 'Where the skills above ship as real systems.',
-		highlights: [
-			'HERON: screens 500+ resumes a minute, cuts hiring from 2 weeks to 1 day.',
-			'Hodari: 5-person multi-agent tourist assistant for the 2026 FIFA World Cup.',
-			'Shamba AI: crop-disease diagnosis and advice for East African smallholder farmers.',
-		],
-		href: '#projects',
-	},
-	{
-		id: 'output-research',
-		layer: 'output',
-		label: 'Research',
-		description: 'Where the physics-informed and mechanical background surfaces as published work.',
-		highlights: [
-			'Thermoacoustically-driven refrigerator: peer-reviewed, 70% Carnot efficiency, zero-GWP gases.',
-			'Physics-Informed ML in Thermoacoustics: its PyTorch PINN computational counterpart.',
-		],
-		href: '#research',
-	},
-	{
-		id: 'output-community',
-		layer: 'output',
-		label: 'Community',
-		description: 'Where the practice gets taught back to other engineers.',
-		highlights: [
-			'Organizer, Deep Learning IndabaX DRC (Feb 2025 - Present).',
-			'President, then Vice President, Mechanical Engineering Club, Mapon University.',
-		],
-		href: '#community',
-	},
-	{
-		id: 'output-contact',
+		id: 'cta-collaborate',
 		layer: 'cta',
-		label: "Let's talk",
+		label: 'Collaborate',
+		description: 'Open to collaborating on AI/ML projects, research, and open-source work.',
+		href: 'mailto:pacymugisho@gmail.com',
+		linkLabel: 'Email me',
+	},
+	{
+		id: 'cta-roles',
+		layer: 'cta',
+		label: 'New roles',
 		description: 'Open to AI/ML engineering roles.',
 		href: '#contact',
+		linkLabel: 'Go to section',
 	},
 ];
 
+export const outputNodes: NetworkNode[] = [...projectOutputNodes, ...ctaNodes];
+
 export const allNodes: NetworkNode[] = [...inputNodes, ...hiddenNodes, ...outputNodes];
 
-/** Fully connected input -> hidden and hidden -> output/cta mesh, matching
- * the fan-out of an actual small neural network. */
+/** Input -> hidden stays a full fan-out: both identities feed every skill
+ * area broadly. Hidden -> project only connects where PROJECT_SKILL_LINKS
+ * says the project actually uses that skill group; hidden -> CTA stays a
+ * full fan-out too, since the whole practice funnels into being available
+ * for work. */
 export const edges: NetworkEdge[] = [
 	...inputNodes.flatMap((input) =>
 		hiddenNodes.map((hidden) => ({ from: input.id, to: hidden.id, role: 'amber' as const }))
 	),
-	...hiddenNodes.flatMap((hidden) =>
-		outputNodes.map((output) => ({ from: hidden.id, to: output.id, role: 'sage' as const }))
-	),
+	...projectOutputNodes.flatMap((output) => {
+		const slug = output.id.replace(/^output-/, '');
+		const linkedHiddenIds = PROJECT_SKILL_LINKS[slug] ?? [];
+		return linkedHiddenIds.map((hiddenId) => ({ from: hiddenId, to: output.id, role: 'sage' as const }));
+	}),
+	...ctaNodes.flatMap((cta) => hiddenNodes.map((hidden) => ({ from: hidden.id, to: cta.id, role: 'sage' as const }))),
 ];
