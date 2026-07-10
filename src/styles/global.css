@@ -49,7 +49,7 @@
   --color-text: #1d2126;
   --color-text-muted: #5c666f;
   --color-accent: #b46520;
-  --color-accent-small: #b46520;
+  --color-accent-small: #9a5517; /* darkened from #b46520: AA (>=4.5:1) for small text on all light surfaces, incl. --color-background-alt */
   --color-accent-alt: #46704f; /* darkened from #4e7a5d for AA contrast on --color-background */
 }
 
@@ -63,7 +63,7 @@
     --color-text: #1d2126;
     --color-text-muted: #5c666f;
     --color-accent: #b46520;
-    --color-accent-small: #b46520;
+    --color-accent-small: #9a5517;
     --color-accent-alt: #46704f;
   }
 }
