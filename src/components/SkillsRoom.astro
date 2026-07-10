@@ -4,20 +4,22 @@
 // stylized desktop-window frame. This markup is the complete, accessible,
 // zero-JS baseline: every station is a native <details>/<summary>
 // disclosure, grouped under a real heading per room, fully keyboard operable
-// and functional with JavaScript disabled. The 3D scene (orbit camera, a
-// voxel character, shadows, GSAP-driven click-to-inspect) is a progressive
-// enhancement layered on top of this same content; if WebGL or JS is
-// unavailable, this grid stays the entire experience.
+// and functional with JavaScript disabled. The 3D scene (a walkable
+// third-person voxel world: WASD/click-to-travel movement, 360-degree orbit
+// camera, click-to-inspect) is a progressive enhancement layered on top of
+// this same content; if WebGL or JS is unavailable, this grid stays the
+// entire experience.
 import { rooms, stations } from '../data/room';
 ---
 
 <section id="skills" class="room-section section container">
 	<h3 class="mono room-heading">Skills workspace</h3>
 	<p class="room-hint fade-up" style="--stagger: 0">
-		A small voxel world, three rooms: the Tech &amp; AI lab where the models and agents run, the
-		Mechanical Engineering shop where the Caterpillar-trained instincts live, and the Community
-		&amp; Leadership hall for the teaching and organizing. Drag to orbit, click anything to
-		inspect it.
+		A walkable voxel world, three rooms: the Tech &amp; AI lab where the models and agents run,
+		the Mechanical Engineering warehouse where the Caterpillar-trained instincts live, and the
+		Community &amp; Leadership hall for the teaching and organizing. Click the world to take
+		control: walk with WASD or the arrow keys (hold Shift to run), drag to look around in any
+		direction, and click a spot or an object to travel there and inspect it.
 	</p>
 
 	<div class="room-window fade-up" style="--stagger: 1">
@@ -55,6 +57,16 @@ import { rooms, stations } from '../data/room';
 					&times;
 				</button>
 				<div class="room-inspect-body" data-room-inspect-body></div>
+			</div>
+
+			{/* Control legend for the 3D layer; decorative (the real controls
+			    are the stations below), shown only once the scene mounts. */}
+			<div class="room-controls mono" aria-hidden="true">
+				<span class="room-controls-desktop">
+					click world to focus &middot; WASD walk &middot; Shift run &middot; drag orbit
+					&middot; click to travel
+				</span>
+				<span class="room-controls-touch">drag to look &middot; tap to travel</span>
 			</div>
 		</div>
 	</div>
@@ -183,6 +195,10 @@ import { rooms, stations } from '../data/room';
 	// this same click to fly the camera there (see room-scene.ts).
 	document.querySelectorAll<HTMLButtonElement>('.room-nav-btn').forEach((btn) => {
 		btn.addEventListener('click', () => {
+			// Once the 3D layer is live these buttons walk the character there
+			// instead (room-scene.ts listens for the same click), and scrolling
+			// the page away from the world would fight that.
+			if (document.querySelector('[data-room-scene]')?.classList.contains('is-active')) return;
 			const id = btn.dataset.roomNav;
 			const group = id && document.querySelector(`[data-room-group="${id}"]`);
 			group?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -359,11 +375,19 @@ import { rooms, stations } from '../data/room';
 	   always-available controls regardless. ---- */
 	.room-scene {
 		display: none;
-		height: clamp(340px, 52vw, 560px);
+		position: relative;
+		height: clamp(420px, 58vw, 660px);
 	}
 
 	.room-scene.is-active {
 		display: block;
+	}
+
+	/* the world is keyboard-drivable once focused (tabindex set by the
+	   enhancement script), so it needs a visible focus ring */
+	.room-scene:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: -2px;
 	}
 
 	.room-scene :global(canvas) {
@@ -393,6 +417,42 @@ import { rooms, stations } from '../data/room';
 		color: var(--color-text-muted);
 		white-space: nowrap;
 		pointer-events: none;
+		transition: opacity 200ms var(--ease-standard);
+	}
+
+	/* ---- control legend: hidden until the 3D layer mounts ---- */
+	.room-controls {
+		display: none;
+		position: absolute;
+		left: var(--space-3);
+		bottom: var(--space-3);
+		padding: 6px 12px;
+		font-size: 0.66rem;
+		letter-spacing: 0.04em;
+		color: var(--color-text-muted);
+		border: 1px solid var(--glass-border);
+		border-radius: var(--radius);
+		background: var(--glass-bg-panel);
+		backdrop-filter: blur(var(--glass-blur-panel)) saturate(var(--glass-saturate));
+		pointer-events: none;
+	}
+
+	.room-scene.is-active ~ .room-controls {
+		display: block;
+	}
+
+	.room-controls-touch {
+		display: none;
+	}
+
+	@media (hover: none) {
+		.room-controls-desktop {
+			display: none;
+		}
+
+		.room-controls-touch {
+			display: inline;
+		}
 	}
 
 	/* ---- floating inspect panel ---- */
