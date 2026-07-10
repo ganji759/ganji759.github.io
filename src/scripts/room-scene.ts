@@ -1,37 +1,47 @@
-// 3D enhancement layer for SkillsRoom.astro: a small low-poly world of two
-// rooms (Tech & AI, Mechanical Engineering) rendered with three.js into the
-// [data-room-scene] host, plus a real 2D character (a plain DOM/SVG element,
-// styled off this site's live CSS custom properties) that walks between
-// stations. The <details> stations in the DOM stay the real, accessible
-// controls: clicking a station's summary (keyboard or pointer) walks the
-// character there and opens its content panel. Clicking a prop directly in
-// the 3D scene raycasts back to the matching station and activates the same
-// summary, so both paths share one source of truth.
+// 3D enhancement layer for SkillsRoom.astro: a small Minecraft-inspired voxel
+// world of three rooms (Tech & AI Lab, Mechanical Engineering, Community &
+// Leadership) rendered with three.js into the [data-room-scene] host, with a
+// mouse-orbit camera, a real 3D voxel character that walks/sits/works/
+// presents depending on the station, and GSAP-driven click-to-inspect
+// (camera fly + floating info panel). The <details> stations in the DOM stay
+// the real, accessible controls: clicking a station's summary (keyboard or
+// pointer) walks the character there and is exactly what raycasting a prop
+// in the 3D scene also triggers, so both paths share one source of truth.
 //
 // This module lives in its own file (not inline in the component) so the
 // component's loader can pull it in with a code-split dynamic import():
-// three.js is the entire JS payload of the site (~130 KB gzipped), and the
-// static namespace import below keeps rollup's tree-shaking of three intact
-// inside the lazy chunk, which a direct dynamic import('three') would defeat.
+// three.js + gsap are the entire JS payload of the site, and the static
+// namespace imports below keep rollup's tree-shaking intact inside the lazy
+// chunk, which a direct dynamic import('three') would defeat.
 import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { gsap } from 'gsap';
 
-type Activity = 'sit' | 'work' | 'idle';
+type Activity = 'sit' | 'work' | 'present' | 'idle';
+
+interface InspectUI {
+	panel: HTMLElement;
+	body: HTMLElement;
+	closeBtn: HTMLElement;
+	navButtons: NodeListOf<HTMLButtonElement>;
+}
 
 export function initRoomScene(
 	host: HTMLElement,
-	characterEl: HTMLElement,
-	details: NodeListOf<HTMLDetailsElement>
+	details: NodeListOf<HTMLDetailsElement>,
+	ui: InspectUI
 ) {
 	// ---- reduced motion: same live-updating pattern used across the site.
-	// Everything animated (walk tween, idle/work CSS loops on the character)
-	// branches off this flag, and the change listener below keeps it in sync
-	// so flipping the OS setting mid-visit takes effect immediately. ----
+	// Orbit dragging stays fully available under reduced motion (it is
+	// direct user manipulation, not ambient motion); damping/inertia, the
+	// character's idle/walk/work/present animation, and the GSAP camera-fly
+	// duration all branch off this flag instead. ----
 	const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 	let prefersReduced = motionQuery.matches;
 
-	// ---- palette: read the site's real design tokens off :root so the scene
-	// matches whichever theme (dark/light) is active. Fallbacks are the
-	// canonical dark values from global.css, not invented colors. ----
+	// ---- palette: read the site's real design tokens off :root so the
+	// scene matches whichever theme (dark/light) is active. Fallbacks are
+	// the canonical dark values from global.css, not invented colors. ----
 	const FALLBACKS: Record<string, string> = {
 		'--color-accent': '#e08a3c',
 		'--color-accent-alt': '#7fa88b',
@@ -48,10 +58,13 @@ export function initRoomScene(
 		return value || FALLBACKS[name];
 	}
 
-	// Registry of theme-aware colors so a data-theme flip (or the system
-	// scheme changing) can recolor every material/light in place.
 	type Tintable = { color: THREE.Color };
-	const themed: Array<{ target: Tintable; token: string; lighten?: number }> = [];
+	const themedColors: Array<{ target: Tintable; token: string; lighten?: number }> = [];
+	const themedFloors: Array<{
+		material: THREE.MeshLambertMaterial;
+		baseToken: string;
+		accentToken: string;
+	}> = [];
 
 	function applyToken(target: Tintable, token: string, lighten = 0) {
 		target.color.set(readToken(token));
@@ -60,23 +73,52 @@ export function initRoomScene(
 
 	function lambert(token: string): THREE.MeshLambertMaterial {
 		const material = new THREE.MeshLambertMaterial();
-		themed.push({ target: material, token });
+		themedColors.push({ target: material, token });
 		applyToken(material, token);
 		return material;
 	}
 
-	// Unlit "glow" material for screens and the window pane.
 	function glow(token: string, lighten = 0): THREE.MeshBasicMaterial {
 		const material = new THREE.MeshBasicMaterial();
-		themed.push({ target: material, token, lighten });
+		themedColors.push({ target: material, token, lighten });
 		applyToken(material, token, lighten);
 		return material;
 	}
 
-	// ---- renderer / camera: fixed isometric-style orthographic view. The
-	// loader's webglAvailable() probe can pass while real context creation
-	// still fails (e.g. GPU context exhaustion), so bail back to the
-	// accessible station grid instead of throwing uncaught. ----
+	// Small procedural voxel-block texture (a flat tint plus a sprinkle of
+	// darker/lighter pixels), nearest-filtered so it reads as blocky rather
+	// than smoothly shaded. Generated from real theme tokens, not a
+	// downloaded/fabricated asset.
+	function voxelTexture(baseHex: string, accentHex: string): THREE.CanvasTexture {
+		const size = 16;
+		const canvas = document.createElement('canvas');
+		canvas.width = canvas.height = size;
+		const ctx = canvas.getContext('2d')!;
+		ctx.fillStyle = baseHex;
+		ctx.fillRect(0, 0, size, size);
+		ctx.fillStyle = accentHex;
+		ctx.globalAlpha = 0.35;
+		for (let i = 0; i < 14; i++) {
+			ctx.fillRect(Math.floor(Math.random() * size), Math.floor(Math.random() * size), 1, 1);
+		}
+		const texture = new THREE.CanvasTexture(canvas);
+		texture.magFilter = THREE.NearestFilter;
+		texture.minFilter = THREE.NearestFilter;
+		texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+		texture.repeat.set(6, 3);
+		texture.colorSpace = THREE.SRGBColorSpace;
+		return texture;
+	}
+
+	function floorMaterial(baseToken: string, accentToken: string): THREE.MeshLambertMaterial {
+		const material = new THREE.MeshLambertMaterial({
+			map: voxelTexture(readToken(baseToken), readToken(accentToken)),
+		});
+		themedFloors.push({ material, baseToken, accentToken });
+		return material;
+	}
+
+	// ---- renderer / camera / orbit controls ----
 	let renderer: THREE.WebGLRenderer;
 	try {
 		renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
@@ -84,23 +126,45 @@ export function initRoomScene(
 		return;
 	}
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+	renderer.shadowMap.enabled = true;
+	renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 	host.appendChild(renderer.domElement);
 	host.classList.add('is-active');
 
 	const scene = new THREE.Scene();
-	const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
-	const LOOK_AT = new THREE.Vector3(-1, 1.2, 0);
-	camera.position.set(11, 11.2, 12);
-	camera.lookAt(LOOK_AT);
+	const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
 
-	scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-	const keyLight = new THREE.DirectionalLight(0xffffff, 1.5);
-	keyLight.position.set(6, 10, 7);
+	const controls = new OrbitControls(camera, renderer.domElement);
+	controls.enableDamping = !prefersReduced;
+	controls.dampingFactor = 0.08;
+	controls.enablePan = false;
+	controls.minDistance = 6;
+	controls.maxDistance = 34;
+	controls.minPolarAngle = Math.PI * 0.15;
+	controls.maxPolarAngle = Math.PI * 0.49;
+	controls.target.set(-11.5, 1.2, 0);
+	camera.position.set(-11.5, 9, 15);
+	controls.update();
+
+	renderer.domElement.addEventListener('pointerdown', () =>
+		renderer.domElement.classList.add('is-dragging')
+	);
+	window.addEventListener('pointerup', () => renderer.domElement.classList.remove('is-dragging'));
+
+	scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+	const keyLight = new THREE.DirectionalLight(0xffffff, 1.6);
+	keyLight.position.set(10, 18, 12);
+	keyLight.castShadow = true;
+	keyLight.shadow.mapSize.set(1024, 1024);
+	keyLight.shadow.camera.left = -22;
+	keyLight.shadow.camera.right = 22;
+	keyLight.shadow.camera.top = 22;
+	keyLight.shadow.camera.bottom = -22;
+	keyLight.shadow.camera.far = 50;
+	keyLight.shadow.bias = -0.002;
 	scene.add(keyLight);
 
-	// ---- shared materials (one per token keeps the draw state small) ----
-	const floorMat = lambert('--color-surface');
-	const floorMatAlt = lambert('--color-background-alt');
+	// ---- shared materials ----
 	const wallMat = lambert('--color-background-alt');
 	const woodMat = lambert('--color-border');
 	const metalMat = lambert('--color-text-muted');
@@ -120,10 +184,15 @@ export function initRoomScene(
 		x: number,
 		y: number,
 		z: number,
-		parent: THREE.Object3D
+		parent: THREE.Object3D,
+		shadows = true
 	): THREE.Mesh {
 		const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
 		mesh.position.set(x, y, z);
+		if (shadows) {
+			mesh.castShadow = true;
+			mesh.receiveShadow = true;
+		}
 		parent.add(mesh);
 		return mesh;
 	}
@@ -139,6 +208,8 @@ export function initRoomScene(
 	): THREE.Mesh {
 		const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 8), material);
 		mesh.position.set(x, y, z);
+		mesh.castShadow = true;
+		mesh.receiveShadow = true;
 		parent.add(mesh);
 		return mesh;
 	}
@@ -153,23 +224,54 @@ export function initRoomScene(
 		}
 	}
 
-	// ---- the floor + back wall span both rooms; a color break plus a raised
-	// threshold strip mark the boundary instead of an occluding dividing
-	// wall, which would block the isometric view of whichever room sits
-	// behind it. ----
-	const DOORWAY_X = -1;
+	function monitor(parent: THREE.Object3D, glowMat: THREE.Material = screenGlow): void {
+		box(0.4, 0.04, 0.28, darkMat, 0, 1.12, 0.1, parent);
+		box(0.1, 0.28, 0.1, darkMat, 0, 1.26, 0, parent);
+		box(1.0, 0.62, 0.07, darkMat, 0, 1.68, 0, parent);
+		box(0.88, 0.5, 0.03, glowMat, 0, 1.68, 0.045, parent);
+		box(0.7, 0.04, 0.26, metalMat, 0, 1.12, 0.42, parent);
+		const light = new THREE.PointLight(0xffffff, 2.6, 3.2);
+		light.position.set(0, 1.8, 0.8);
+		parent.add(light);
+	}
+
+	// ---- world floor spans three rooms; a color/texture break plus a raised
+	// threshold strip mark each boundary instead of an occluding wall, which
+	// would block the orbit camera's view into whichever room sits behind
+	// it. Both ends are closed so the diorama reads as one bounded world
+	// from any orbit angle. ----
 	const room = new THREE.Group();
 	scene.add(room);
-	box(11, 0.3, 6.5, floorMat, -6.5, -0.15, -0.5, room); // tech room floor
-	box(11.5, 0.3, 6.5, floorMatAlt, 5, -0.15, -0.5, room); // mechanical room floor
-	box(0.4, 0.32, 6.5, accentMat, DOORWAY_X, -0.13, -0.5, room); // threshold strip
-	box(21.5, 4.6, 0.25, wallMat, -0.75, 2.15, -3.2, room); // shared back wall
-	box(0.25, 4.6, 6.5, wallMat, -11.6, 2.15, -0.5, room); // left wall (tech room end)
+
+	const techFloorMat = floorMaterial('--color-surface', '--color-background');
+	const mechFloorMat = floorMaterial('--color-background-alt', '--color-border');
+	const communityFloorMat = floorMaterial('--color-surface', '--color-accent-alt');
+
+	const techFloor = box(11, 0.3, 6.5, techFloorMat, -11.5, -0.15, -0.5, room);
+	const mechFloor = box(10, 0.3, 6.5, mechFloorMat, 0, -0.15, -0.5, room);
+	const communityFloor = box(11, 0.3, 6.5, communityFloorMat, 11.5, -0.15, -0.5, room);
+	techFloor.receiveShadow = mechFloor.receiveShadow = communityFloor.receiveShadow = true;
+
+	const THRESHOLD_1 = -6;
+	const THRESHOLD_2 = 6;
+	box(0.4, 0.32, 6.5, accentMat, THRESHOLD_1, -0.13, -0.5, room);
+	box(0.4, 0.32, 6.5, sageMat, THRESHOLD_2, -0.13, -0.5, room);
+
+	box(34.4, 4.8, 0.25, wallMat, 0, 2.25, -3.2, room); // shared back wall
+	box(0.25, 4.8, 6.5, wallMat, -17.2, 2.25, -0.5, room); // left wall (tech end)
+	box(0.25, 4.8, 6.5, wallMat, 17.2, 2.25, -0.5, room); // right wall (community end)
 
 	// Registry for raycasting: root Object3D -> station id, resolved by
-	// walking up from whatever mesh a ray actually hits.
-	function registerStation(id: string, object: THREE.Object3D) {
+	// walking up from whatever mesh a ray actually hits. Also records each
+	// station's floor target so the character knows where to stand, and its
+	// world position so the camera can fly to frame it.
+	const STATION_TARGETS: Record<string, { x: number; z: number }> = {};
+	const STATION_OBJECTS: Record<string, THREE.Object3D> = {};
+
+	function registerStation(id: string, object: THREE.Object3D, standX: number, standZ: number) {
 		object.userData.stationId = id;
+		STATION_TARGETS[id] = { x: standX, z: standZ };
+		STATION_OBJECTS[id] = object;
 	}
 
 	function resolveStationId(hit: THREE.Object3D): string | null {
@@ -181,13 +283,12 @@ export function initRoomScene(
 		return null;
 	}
 
-	// ==================== TECH & AI ROOM ====================
+	// ==================== ROOM 1: TECH & AI LAB ====================
 
-	// ---- window (contact) ----
 	const windowStation = new THREE.Group();
-	windowStation.position.set(-9.5, 0, 0);
+	windowStation.position.set(-15.5, 0, 0);
 	room.add(windowStation);
-	registerStation('window', windowStation);
+	registerStation('window', windowStation, -15.5, 0.5);
 	box(1.7, 0.12, 0.14, woodMat, 0, 3.3, -3.05, windowStation);
 	box(1.7, 0.12, 0.14, woodMat, 0, 1.5, -3.05, windowStation);
 	box(0.12, 1.92, 0.14, woodMat, -0.79, 2.4, -3.05, windowStation);
@@ -197,276 +298,340 @@ export function initRoomScene(
 	box(1.46, 0.06, 0.1, woodMat, 0, 2.4, -3.03, windowStation);
 	const windowLight = new THREE.PointLight(0xffffff, 4, 6);
 	windowLight.position.set(0, 2.4, -2.2);
-	themed.push({ target: windowLight, token: '--color-accent', lighten: 0.35 });
+	themedColors.push({ target: windowLight, token: '--color-accent', lighten: 0.35 });
 	applyToken(windowLight, '--color-accent', 0.35);
 	windowStation.add(windowLight);
 
-	// ---- desk with glowing monitor (AI/ML practice) ----
 	const desk = new THREE.Group();
-	desk.position.set(-7, 0, -1.7);
+	desk.position.set(-13.5, 0, -1.7);
 	room.add(desk);
-	registerStation('desk', desk);
+	registerStation('desk', desk, -13.5, 0.4);
 	table(2.2, desk);
-	box(0.4, 0.04, 0.28, darkMat, 0, 1.12, 0.1, desk);
-	box(0.1, 0.28, 0.1, darkMat, 0, 1.26, 0, desk);
-	box(1.0, 0.62, 0.07, darkMat, 0, 1.68, 0, desk);
-	box(0.88, 0.5, 0.03, screenGlow, 0, 1.68, 0.045, desk);
-	box(0.7, 0.04, 0.26, metalMat, 0, 1.12, 0.42, desk);
-	const deskLight = new THREE.PointLight(0xffffff, 3, 3.5);
-	deskLight.position.set(0, 1.8, 0.8);
-	themed.push({ target: deskLight, token: '--color-accent' });
-	applyToken(deskLight, '--color-accent');
-	desk.add(deskLight);
+	monitor(desk);
 
-	// ---- robot (AI / ML engineering): blocky body on treads, glowing eye,
-	// a small server rack beside it for company, decoration only. ----
 	const robot = new THREE.Group();
-	robot.position.set(-4.5, 0, -1.6);
+	robot.position.set(-11.5, 0, -1.6);
 	room.add(robot);
-	registerStation('robot', robot);
-	box(0.62, 0.34, 0.5, metalMat, 0, 0.22, 0, robot); // tread base
-	box(0.52, 0.5, 0.42, paperMat, 0, 0.72, 0, robot); // torso
-	box(0.34, 0.3, 0.34, metalMat, 0, 1.13, 0, robot); // head
-	box(0.36, 0.06, 0.06, sageGlow, 0, 1.13, 0.18, robot); // eye visor, glowing
-	const antenna = cylinder(0.02, 0.24, metalMat, 0, 1.4, 0, robot);
-	antenna.position.y = 1.4;
-	cylinder(0.05, 0.05, sageGlow, 0, 1.53, 0, robot); // antenna tip
-	for (const ax of [-0.32, 0.32]) {
-		box(0.12, 0.34, 0.12, metalMat, ax, 0.7, 0, robot); // arms
-	}
+	registerStation('robot', robot, -11.3, 0.3);
+	box(0.62, 0.34, 0.5, metalMat, 0, 0.22, 0, robot);
+	box(0.52, 0.5, 0.42, paperMat, 0, 0.72, 0, robot);
+	box(0.34, 0.3, 0.34, metalMat, 0, 1.13, 0, robot);
+	box(0.36, 0.06, 0.06, sageGlow, 0, 1.13, 0.18, robot, false);
+	cylinder(0.02, 0.24, metalMat, 0, 1.4, 0, robot);
+	cylinder(0.05, 0.05, sageGlow, 0, 1.53, 0, robot);
+	for (const ax of [-0.32, 0.32]) box(0.12, 0.34, 0.12, metalMat, ax, 0.7, 0, robot);
 	const robotLight = new THREE.PointLight(0xffffff, 2.4, 2.6);
 	robotLight.position.set(0, 1.2, 0.3);
-	themed.push({ target: robotLight, token: '--color-accent-alt' });
+	themedColors.push({ target: robotLight, token: '--color-accent-alt' });
 	applyToken(robotLight, '--color-accent-alt');
 	robot.add(robotLight);
-	// server rack: decorative, not a separate station
-	const rack = new THREE.Group();
-	rack.position.set(-3.4, 0, -2.6);
-	room.add(rack);
-	box(0.5, 1.5, 0.4, darkMat, 0, 0.75, 0, rack);
+
+	const serverRack = new THREE.Group();
+	serverRack.position.set(-9.4, 0, -2.6);
+	room.add(serverRack);
+	registerStation('server-rack', serverRack, -9.4, 0.5);
+	box(0.5, 1.5, 0.4, darkMat, 0, 0.75, 0, serverRack);
 	for (let i = 0; i < 4; i++) {
-		box(0.4, 0.05, 0.02, i % 2 ? sageGlow : screenGlow, 0, 0.3 + i * 0.3, 0.21, rack);
+		box(0.4, 0.05, 0.02, i % 2 ? sageGlow : screenGlow, 0, 0.3 + i * 0.3, 0.21, serverRack, false);
 	}
 
-	// ---- corkboard with pinned project cards ----
-	const corkboard = new THREE.Group();
-	corkboard.position.set(-2, 0, 0);
-	room.add(corkboard);
-	registerStation('corkboard', corkboard);
-	box(2.3, 1.5, 0.08, woodMat, 0, 2.3, -3.02, corkboard);
-	const cardMats = [accentMat, sageMat, paperMat];
-	const cardSpots: Array<[number, number]> = [
-		[-0.7, 2.66], [0, 2.72], [0.7, 2.6],
-		[-0.65, 2.12], [0.05, 2.02], [0.72, 2.1],
-	];
-	cardSpots.forEach(([cx, cy], i) => {
-		box(0.36, 0.28, 0.04, cardMats[i % cardMats.length], cx, cy, -2.95, corkboard);
+	// ---- project wall: every real project (from projects.ts, via the
+	// station data already rendered below) gets its own small monitor,
+	// mounted in a grid above the desks. Grid derived from however many
+	// project-* stations actually exist, so this never drifts out of sync
+	// with projects.ts. ----
+	const projectIds = Array.from(details)
+		.map((d) => d.dataset.stationId)
+		.filter((id): id is string => Boolean(id) && id!.startsWith('project-'));
+
+	const WALL_COLS = 4;
+	const wallStartX = -16.3;
+	const wallStepX = 2.1;
+	const wallRowsY = [3.55, 3.0, 2.45];
+	projectIds.forEach((id, i) => {
+		const col = i % WALL_COLS;
+		const rowGroup = Math.floor(i / WALL_COLS) % wallRowsY.length;
+		const px = wallStartX + col * wallStepX;
+		const py = wallRowsY[rowGroup];
+		const screen = new THREE.Group();
+		screen.position.set(px, py, -3.05);
+		room.add(screen);
+		registerStation(id, screen, px, 0.6);
+		box(0.5, 0.34, 0.05, darkMat, 0, 0, 0, screen);
+		box(0.42, 0.26, 0.02, i % 3 === 0 ? sageGlow : screenGlow, 0, 0, 0.036, screen, false);
 	});
 
-	// ==================== MECHANICAL ENGINEERING ROOM ====================
+	// decorative-only (no info, no clickable station): a plant and a small
+	// hovering drone, just atmosphere.
+	const plant = new THREE.Group();
+	plant.position.set(-8.2, 0, -2.8);
+	room.add(plant);
+	box(0.3, 0.3, 0.3, woodMat, 0, 0.15, 0, plant);
+	box(0.28, 0.5, 0.1, sageMat, 0, 0.55, 0, plant);
+	box(0.1, 0.45, 0.28, sageMat, 0, 0.6, 0, plant);
 
-	// ---- CAD computer (CAD & drafting) ----
+	const drone = new THREE.Group();
+	drone.position.set(-12.5, 2.6, 0.6);
+	room.add(drone);
+	box(0.22, 0.06, 0.22, metalMat, 0, 0, 0, drone, false);
+	box(0.05, 0.02, 0.05, sageGlow, 0, -0.04, 0, drone, false);
+	for (const [dx, dz] of [
+		[-0.16, -0.16],
+		[0.16, -0.16],
+		[-0.16, 0.16],
+		[0.16, 0.16],
+	]) {
+		cylinder(0.05, 0.015, metalMat, dx, 0.03, dz, drone);
+	}
+
+	// ==================== ROOM 2: MECHANICAL ENGINEERING ====================
+
+	const heavyEquipment = new THREE.Group();
+	heavyEquipment.position.set(-3, 0, -1.2);
+	room.add(heavyEquipment);
+	registerStation('heavy-equipment', heavyEquipment, -3, 0.7);
+	// tracked base
+	box(1.5, 0.28, 0.7, metalMat, 0, 0.14, 0, heavyEquipment);
+	for (const sx of [-0.55, 0.55]) cylinder(0.16, 0.72, darkMat, sx, 0.16, 0, heavyEquipment);
+	// cab
+	box(0.55, 0.5, 0.55, accentMat, -0.35, 0.66, 0, heavyEquipment);
+	box(0.4, 0.3, 0.02, sageGlow, -0.35, 0.7, 0.28, heavyEquipment, false); // cab window
+	// boom arm (angled) with stick + bucket
+	const boom = new THREE.Group();
+	boom.position.set(0.1, 0.62, 0);
+	boom.rotation.z = 0.5;
+	heavyEquipment.add(boom);
+	box(1.1, 0.16, 0.18, metalMat, 0.4, 0, 0, boom);
+	const stick = new THREE.Group();
+	stick.position.set(0.95, 0, 0);
+	stick.rotation.z = -0.9;
+	boom.add(stick);
+	box(0.7, 0.13, 0.15, metalMat, 0.3, 0, 0, stick);
+	const bucket = new THREE.Group();
+	bucket.position.set(0.65, 0, 0);
+	bucket.rotation.z = 0.6;
+	stick.add(bucket);
+	box(0.34, 0.28, 0.32, darkMat, 0, -0.1, 0, bucket);
+
 	const cadComputer = new THREE.Group();
-	cadComputer.position.set(2, 0, -1.7);
+	cadComputer.position.set(0, 0, -1.7);
 	room.add(cadComputer);
-	registerStation('cad-computer', cadComputer);
+	registerStation('cad-computer', cadComputer, 0, 0.4);
 	table(2.2, cadComputer);
-	box(0.4, 0.04, 0.28, darkMat, 0, 1.12, 0.1, cadComputer);
-	box(0.1, 0.28, 0.1, darkMat, 0, 1.26, 0, cadComputer);
-	box(1.0, 0.62, 0.07, darkMat, 0, 1.68, 0, cadComputer);
-	box(0.88, 0.5, 0.03, sageGlow, 0, 1.68, 0.045, cadComputer); // drafting-view screen
-	box(0.7, 0.04, 0.26, metalMat, 0, 1.12, 0.42, cadComputer);
-	const cadLight = new THREE.PointLight(0xffffff, 3, 3.5);
-	cadLight.position.set(0, 1.8, 0.8);
-	themed.push({ target: cadLight, token: '--color-accent-alt' });
-	applyToken(cadLight, '--color-accent-alt');
-	cadComputer.add(cadLight);
+	monitor(cadComputer, sageGlow);
 
-	// ---- engine (mechanical engineering foundation): the workbench with an
-	// engine block, pistons, a gear, and a wrench. ----
-	const engine = new THREE.Group();
-	engine.position.set(4.5, 0, -1.7);
-	room.add(engine);
-	registerStation('engine', engine);
-	table(2.6, engine);
-	box(0.75, 0.45, 0.55, metalMat, -0.5, 1.33, 0, engine);
-	for (const px of [-0.72, -0.5, -0.28]) {
-		cylinder(0.09, 0.2, darkMat, px, 1.62, 0, engine);
-	}
-	const gear = new THREE.Group();
-	gear.position.set(0.55, 1.16, 0.15);
-	engine.add(gear);
-	cylinder(0.26, 0.1, metalMat, 0, 0, 0, gear);
-	for (let i = 0; i < 6; i++) {
-		const angle = (i / 6) * Math.PI * 2;
-		const tooth = box(0.12, 0.1, 0.1, metalMat, Math.cos(angle) * 0.3, 0, Math.sin(angle) * 0.3, gear);
-		tooth.rotation.y = -angle;
-	}
-	const wrench = new THREE.Group();
-	wrench.position.set(0.1, 1.13, -0.35);
-	wrench.rotation.y = 0.6;
-	engine.add(wrench);
-	box(0.5, 0.05, 0.1, metalMat, 0, 0, 0, wrench);
-	box(0.16, 0.05, 0.2, metalMat, 0.31, 0, 0, wrench);
+	const smartFactory = new THREE.Group();
+	smartFactory.position.set(3, 0, -1.7);
+	room.add(smartFactory);
+	registerStation('smart-factory', smartFactory, 3, 0.4);
+	box(0.9, 1.3, 0.08, darkMat, 0, 1.0, -0.02, smartFactory);
+	const dashSpots: Array<[number, number]> = [
+		[-0.25, 1.4], [0.25, 1.4],
+		[-0.25, 1.05], [0.25, 1.05],
+		[-0.25, 0.7], [0.25, 0.7],
+	];
+	dashSpots.forEach(([dx, dy], i) => {
+		box(0.32, 0.24, 0.02, i % 2 ? sageGlow : screenGlow, dx, dy, 0.02, smartFactory, false);
+	});
 
-	// ---- aircraft (simulation & analysis): a small stylized fuselage,
-	// wings, and tail fin. ----
-	const aircraft = new THREE.Group();
-	aircraft.position.set(7, 0, -1.5);
-	room.add(aircraft);
-	registerStation('aircraft', aircraft);
-	box(1.6, 0.32, 0.32, metalMat, 0, 0.9, 0, aircraft); // fuselage
-	box(0.3, 0.28, 0.28, paperMat, 0.75, 0.9, 0, aircraft); // nose cone block
-	box(1.5, 0.06, 0.36, sageMat, 0, 0.94, 0, aircraft); // wing
-	box(0.05, 0.05, 0.05, darkMat, 0.55, 0.9, 0, aircraft); // cockpit hint
-	box(0.32, 0.34, 0.05, sageMat, -0.75, 1.06, 0, aircraft); // tail fin
-	for (const stand of [-0.6, 0.4]) {
-		box(0.06, 0.55, 0.06, metalMat, stand, 0.32, 0, aircraft); // display stand legs
-	}
+	const toolCart = new THREE.Group();
+	toolCart.position.set(4.6, 0, -2.6);
+	room.add(toolCart);
+	box(0.6, 0.5, 0.35, metalMat, 0, 0.25, 0, toolCart);
+	box(0.6, 0.06, 0.35, accentMat, 0, 0.52, 0, toolCart, false);
+	for (const wx of [-0.24, 0.24]) cylinder(0.08, 0.06, darkMat, wx, 0.08, 0.15, toolCart);
 
-	// ---- car (decorative only, not a clickable station) ----
-	const car = new THREE.Group();
-	car.position.set(9.6, 0, -1.6);
-	room.add(car);
-	box(1.6, 0.4, 0.7, accentMat, 0, 0.42, 0, car); // body
-	box(0.9, 0.34, 0.66, darkMat, -0.05, 0.78, 0, car); // cabin
-	for (const wx of [-0.55, 0.55]) {
-		for (const wz of [-0.34, 0.34]) {
-			cylinder(0.18, 0.14, darkMat, wx, 0.2, wz, car).rotation.z = Math.PI / 2;
-		}
+	// ==================== ROOM 3: COMMUNITY & LEADERSHIP ====================
+
+	const stage = new THREE.Group();
+	stage.position.set(8, 0, -1.8);
+	room.add(stage);
+	registerStation('stage', stage, 8, 0.7);
+	box(2.2, 0.28, 1.2, woodMat, 0, 0.14, 0, stage); // stage platform
+	box(0.32, 0.9, 0.32, metalMat, -0.7, 0.73, 0.2, stage); // podium
+	box(0.36, 0.05, 0.36, darkMat, -0.7, 1.2, 0.2, stage);
+	cylinder(0.02, 0.3, metalMat, -0.7, 1.35, 0.32, stage); // mic stand
+	box(0.08, 0.08, 0.08, darkMat, -0.7, 1.5, 0.32, stage, false); // mic head
+	box(1.6, 0.7, 0.04, accentMat, 0.4, 1.0, -0.58, stage, false); // banner
+	const stageLight = new THREE.SpotLight(0xffffff, 3, 8, Math.PI / 6, 0.4);
+	stageLight.position.set(0, 4, 1);
+	stageLight.target = stage;
+	themedColors.push({ target: stageLight, token: '--color-accent' });
+	applyToken(stageLight, '--color-accent');
+	stage.add(stageLight);
+
+	const whiteboard = new THREE.Group();
+	whiteboard.position.set(11.5, 0, 0);
+	room.add(whiteboard);
+	registerStation('whiteboard', whiteboard, 11.5, 0.5);
+	box(1.8, 1.2, 0.06, paperMat, 0, 2.1, -3.05, whiteboard, false);
+	box(1.8, 0.08, 0.08, woodMat, 0, 1.5, -3.02, whiteboard);
+	for (const lx of [-0.6, -0.1, 0.4]) {
+		box(0.5, 0.03, 0.01, sageMat, lx, 2.3 - Math.random() * 0.3, -3.01, whiteboard, false);
 	}
 
-	// ---- projection: convert a world (x, z) floor position to a pixel
-	// {left, top} within the host, so the 2D DOM character can be placed
-	// exactly where a point on the 3D floor renders on screen. ----
-	function project(x: number, y: number, z: number): { left: number; top: number } {
-		const v = new THREE.Vector3(x, y, z).project(camera);
-		const width = host.clientWidth;
-		const height = host.clientHeight;
+	const awardsShelf = new THREE.Group();
+	awardsShelf.position.set(15, 0, 0);
+	room.add(awardsShelf);
+	registerStation('awards-shelf', awardsShelf, 15, 0.5);
+	box(2, 1.6, 0.3, woodMat, 0, 2.0, -3.0, awardsShelf);
+	const badgeMats = [accentMat, sageMat, paperMat];
+	const badgeSpots: Array<[number, number]> = [
+		[-0.7, 2.5], [0, 2.5], [0.7, 2.5],
+		[-0.7, 1.9], [0, 1.9], [0.7, 1.9],
+	];
+	badgeSpots.forEach(([bx, by], i) => {
+		box(0.4, 0.3, 0.1, badgeMats[i % badgeMats.length], bx, by, -2.85, awardsShelf);
+	});
+
+	// decorative-only audience benches
+	for (const bx of [7, 9]) {
+		box(1.2, 0.32, 0.4, woodMat, bx, 0.16, 1.0, room);
+	}
+
+	// ---- projection-free camera framing: fly the orbit camera/target to a
+	// position offset from a room/object, using GSAP so mid-flight input is
+	// naturally interruptible (starting a new tween just retargets). ----
+	function flyTo(camPos: THREE.Vector3, lookAt: THREE.Vector3, duration = 1.1) {
+		const state = {
+			px: camera.position.x, py: camera.position.y, pz: camera.position.z,
+			tx: controls.target.x, ty: controls.target.y, tz: controls.target.z,
+		};
+		gsap.killTweensOf(state);
+		controls.enabled = false;
+		gsap.to(state, {
+			px: camPos.x, py: camPos.y, pz: camPos.z,
+			tx: lookAt.x, ty: lookAt.y, tz: lookAt.z,
+			duration: prefersReduced ? 0.001 : duration,
+			ease: 'power2.inOut',
+			onUpdate: () => {
+				camera.position.set(state.px, state.py, state.pz);
+				controls.target.set(state.tx, state.ty, state.tz);
+				controls.update();
+			},
+			onComplete: () => {
+				controls.enabled = true;
+			},
+		});
+	}
+
+	const ROOM_VIEWS: Record<string, { cam: THREE.Vector3; look: THREE.Vector3 }> = {
+		tech: { cam: new THREE.Vector3(-11.5, 9, 15), look: new THREE.Vector3(-11.5, 1.2, 0) },
+		mechanical: { cam: new THREE.Vector3(0, 9, 15), look: new THREE.Vector3(0, 1.2, 0) },
+		community: { cam: new THREE.Vector3(11.5, 9, 15), look: new THREE.Vector3(11.5, 1.2, 0) },
+	};
+
+	ui.navButtons.forEach((btn) => {
+		btn.addEventListener('click', () => {
+			const view = ROOM_VIEWS[btn.dataset.roomNav ?? ''];
+			if (view) flyTo(view.cam, view.look, 1.3);
+		});
+	});
+
+	function inspectView(object: THREE.Object3D): { cam: THREE.Vector3; look: THREE.Vector3 } {
+		const p = object.position;
 		return {
-			left: (v.x * 0.5 + 0.5) * width,
-			top: (1 - (v.y * 0.5 + 0.5)) * height,
+			cam: new THREE.Vector3(p.x + 2.6, p.y + 2.2, p.z + 4.4),
+			look: new THREE.Vector3(p.x, p.y + 0.9, p.z),
 		};
 	}
 
-	// ---- room labels: floating, decorative, purely visual context for the
-	// two rooms. Positioned above each room's back wall the same way as the
-	// character, recomputed on resize. ----
-	function makeLabel(text: string): HTMLDivElement {
-		const el = document.createElement('div');
-		el.className = 'room-scene-label';
-		el.textContent = text;
-		el.setAttribute('aria-hidden', 'true');
-		host.appendChild(el);
-		return el;
-	}
-	const techLabel = makeLabel('Tech & AI');
-	const mechLabel = makeLabel('Mechanical Engineering');
+	// ==================== the character (real 3D voxel group) ====================
 
-	function positionLabels() {
-		const tech = project(-6, 4.1, -3.2);
-		const mech = project(5.5, 4.1, -3.2);
-		techLabel.style.transform = `translate(${tech.left}px, ${tech.top}px)`;
-		mechLabel.style.transform = `translate(${mech.left}px, ${mech.top}px)`;
-	}
+	const character = new THREE.Group();
+	scene.add(character);
+	const legL = new THREE.Group();
+	const legR = new THREE.Group();
+	const armL = new THREE.Group();
+	const armR = new THREE.Group();
+	character.add(legL, legR);
+	box(0.16, 0.5, 0.18, sageMat, 0, -0.25, 0, legL);
+	box(0.16, 0.5, 0.18, sageMat, 0, -0.25, 0, legR);
+	legL.position.set(-0.12, 0.5, 0);
+	legR.position.set(0.12, 0.5, 0);
+	box(0.46, 0.56, 0.26, accentMat, 0, 1.03, 0, character);
+	character.add(armL, armR);
+	box(0.12, 0.44, 0.14, sageMat, 0, -0.22, 0, armL);
+	box(0.12, 0.44, 0.14, sageMat, 0, -0.22, 0, armR);
+	armL.position.set(-0.31, 1.09, 0);
+	armR.position.set(0.31, 1.09, 0);
+	box(0.32, 0.3, 0.28, paperMat, 0, 1.46, 0, character);
 
-	// ==================== the character (2D DOM/SVG element) ====================
-
-	const STATION_POS: Record<string, { x: number; z: number }> = {
-		window: { x: -9.5, z: 0.4 },
-		desk: { x: -7, z: 0.4 },
-		robot: { x: -4.3, z: 0.3 },
-		corkboard: { x: -2, z: 0.6 },
-		'cad-computer': { x: 2, z: 0.4 },
-		engine: { x: 4.5, z: 0.4 },
-		aircraft: { x: 7, z: 0.5 },
-	};
-
-	const ACTIVITY_BY_STATION: Record<string, Activity> = {};
+	const STATION_ACTIVITY: Record<string, Activity> = {};
 	details.forEach((d) => {
 		const id = d.dataset.stationId;
 		const activity = d.dataset.activity as Activity | undefined;
-		if (id && activity) ACTIVITY_BY_STATION[id] = activity;
+		if (id && activity) STATION_ACTIVITY[id] = activity;
 	});
 
 	let currentStation = 'desk';
-	let charX = STATION_POS.desk.x;
-	let charZ = STATION_POS.desk.z;
-	let facing = 1;
-
-	function placeCharacter(x: number, z: number) {
-		const { left, top } = project(x, 0, z);
-		characterEl.style.transform = `translate(${left}px, ${top}px) scaleX(${facing})`;
-	}
-
-	function setActivity(activity: Activity) {
-		characterEl.dataset.state = activity;
-	}
+	let activity: Activity = 'sit';
+	character.position.set(STATION_TARGETS.desk?.x ?? -13.5, 0, STATION_TARGETS.desk?.z ?? 0.4);
 
 	interface WalkTween {
 		fromX: number;
 		fromZ: number;
 		toX: number;
 		toZ: number;
-		start: number;
-		duration: number;
-		targetStation: string;
+		finalActivity: Activity;
 	}
-	let tween: WalkTween | null = null;
+	let walking: WalkTween | null = null;
+	const walkState = { t: 0 };
 
-	// Overshoot easing echoing the site's --ease-spring token
-	// (cubic-bezier(0.34, 1.56, 0.64, 1)); CSS easings cannot drive this
-	// screen-space walk directly since it is recomputed via 3D projection
-	// each frame, so this is the equivalent ease-out-back curve.
 	function easeSpring(t: number): number {
 		const c1 = 1.2;
 		const c3 = c1 + 1;
 		return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 	}
 
-	function stepTween(now: number) {
-		if (!tween) return;
-		const p = Math.min((now - tween.start) / tween.duration, 1);
-		const e = easeSpring(p);
-		charX = tween.fromX + (tween.toX - tween.fromX) * e;
-		charZ = tween.fromZ + (tween.toZ - tween.fromZ) * e;
-		placeCharacter(charX, charZ);
-		if (p >= 1) {
-			const finished = tween.targetStation;
-			tween = null;
-			setActivity(ACTIVITY_BY_STATION[finished] ?? 'idle');
-			return;
+	function settlePose() {
+		legL.rotation.x = legR.rotation.x = 0;
+		armL.rotation.x = armR.rotation.x = 0;
+		if (activity === 'sit') {
+			legL.rotation.x = legR.rotation.x = -1.3;
 		}
-		requestAnimationFrame(stepTween);
 	}
 
 	function walkTo(stationId: string) {
-		const target = STATION_POS[stationId];
+		const target = STATION_TARGETS[stationId];
 		if (!target) return;
-		if (stationId === currentStation && !tween) return;
+		const finalActivity = STATION_ACTIVITY[stationId] ?? 'idle';
+		if (stationId === currentStation && !walking) return;
 		currentStation = stationId;
-		if (target.x !== charX) facing = target.x >= charX ? 1 : -1;
 
 		if (prefersReduced) {
-			tween = null;
-			charX = target.x;
-			charZ = target.z;
-			placeCharacter(charX, charZ);
-			setActivity(ACTIVITY_BY_STATION[stationId] ?? 'idle');
+			gsap.killTweensOf(walkState);
+			walking = null;
+			character.position.set(target.x, 0, target.z);
+			activity = finalActivity;
+			settlePose();
 			return;
 		}
 
-		characterEl.dataset.state = 'walking';
-		tween = {
-			fromX: charX,
-			fromZ: charZ,
-			toX: target.x,
-			toZ: target.z,
-			start: performance.now(),
-			duration: 1000,
-			targetStation: stationId,
-		};
-		requestAnimationFrame(stepTween);
+		const from = { x: character.position.x, z: character.position.z };
+		if (target.x !== from.x) character.rotation.y = target.x >= from.x ? Math.PI / 2 : -Math.PI / 2;
+		walking = { fromX: from.x, fromZ: from.z, toX: target.x, toZ: target.z, finalActivity };
+		activity = 'idle';
+		gsap.killTweensOf(walkState);
+		walkState.t = 0;
+		gsap.to(walkState, {
+			t: 1,
+			duration: 1.1,
+			ease: 'none',
+			onUpdate: () => {
+				if (!walking) return;
+				const e = easeSpring(walkState.t);
+				character.position.x = walking.fromX + (walking.toX - walking.fromX) * e;
+				character.position.z = walking.fromZ + (walking.toZ - walking.fromZ) * e;
+			},
+			onComplete: () => {
+				if (!walking) return;
+				activity = walking.finalActivity;
+				character.rotation.y = 0;
+				walking = null;
+				settlePose();
+			},
+		});
 	}
 
 	details.forEach((stationEl) => {
@@ -477,11 +642,11 @@ export function initRoomScene(
 		});
 	});
 
-	// ---- click-to-inspect: raycast the 3D props directly and activate the
-	// matching station's real <summary>, so a click on the object itself and
-	// a click on the accessible label do exactly the same thing. ----
+	// ==================== click-to-inspect ====================
+
 	const raycaster = new THREE.Raycaster();
 	const pointer = new THREE.Vector2();
+	let dragDistance = 0;
 
 	function pointerToStationId(event: PointerEvent): string | null {
 		const rect = renderer.domElement.getBoundingClientRect();
@@ -496,37 +661,84 @@ export function initRoomScene(
 		return null;
 	}
 
-	renderer.domElement.addEventListener('click', (event) => {
-		const id = pointerToStationId(event);
-		if (!id) return;
-		const target = document.querySelector<HTMLDetailsElement>(`[data-station-id="${id}"]`);
-		target?.querySelector('summary')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+	renderer.domElement.addEventListener('pointerdown', () => {
+		dragDistance = 0;
+	});
+	renderer.domElement.addEventListener('pointermove', (event) => {
+		dragDistance += Math.abs(event.movementX) + Math.abs(event.movementY);
+		renderer.domElement.style.cursor = pointerToStationId(event) ? 'pointer' : 'grab';
 	});
 
-	renderer.domElement.addEventListener('pointermove', (event) => {
-		renderer.domElement.style.cursor = pointerToStationId(event) ? 'pointer' : 'default';
+	function openInspect(stationId: string) {
+		const sourceDetails = document.querySelector<HTMLDetailsElement>(
+			`[data-station-id="${stationId}"]`
+		);
+		const sourcePanel = sourceDetails?.querySelector('.room-panel');
+		if (!sourceDetails || !sourcePanel) return;
+		sourceDetails.open = true; // keeps the accessible baseline in sync
+		ui.body.innerHTML = sourcePanel.innerHTML;
+		ui.panel.hidden = false;
+		ui.panel.classList.add('is-open');
+		gsap.killTweensOf(ui.panel);
+		gsap.fromTo(
+			ui.panel,
+			{ opacity: 0, y: -8, scale: 0.97 },
+			{ opacity: 1, y: 0, scale: 1, duration: prefersReduced ? 0.001 : 0.35, ease: 'back.out(1.6)' }
+		);
+		const object = STATION_OBJECTS[stationId];
+		if (object) {
+			const view = inspectView(object);
+			flyTo(view.cam, view.look, 1.0);
+		}
+	}
+
+	function closeInspect() {
+		gsap.to(ui.panel, {
+			opacity: 0,
+			y: -8,
+			scale: 0.97,
+			duration: prefersReduced ? 0.001 : 0.22,
+			ease: 'power1.in',
+			onComplete: () => {
+				ui.panel.hidden = true;
+				ui.panel.classList.remove('is-open');
+			},
+		});
+	}
+	ui.closeBtn.addEventListener('click', closeInspect);
+
+	renderer.domElement.addEventListener('click', (event) => {
+		if (dragDistance > 6) return; // treat as an orbit drag, not a click
+		const id = pointerToStationId(event);
+		if (!id) return;
+		openInspect(id);
 	});
 
 	// ---- keep the reduced-motion flag live (change event, not a one-time
 	// read), same discipline as the component this replaced. ----
 	motionQuery.addEventListener('change', (event) => {
 		prefersReduced = event.matches;
-		if (prefersReduced && tween) {
-			const target = STATION_POS[tween.targetStation];
-			tween = null;
-			charX = target.x;
-			charZ = target.z;
-			placeCharacter(charX, charZ);
-			setActivity(ACTIVITY_BY_STATION[currentStation] ?? 'idle');
+		controls.enableDamping = !prefersReduced;
+		if (prefersReduced && walking) {
+			gsap.killTweensOf(walkState);
+			const target = STATION_TARGETS[currentStation];
+			walking = null;
+			character.position.set(target.x, 0, target.z);
+			character.rotation.y = 0;
+			activity = STATION_ACTIVITY[currentStation] ?? 'idle';
+			settlePose();
 		}
 	});
 
-	// ---- theme changes: recolor materials/lights from the live tokens. The
-	// 2D character needs no equivalent: it is styled directly with
-	// var(--color-*) in CSS. ----
+	// ---- theme changes: recolor materials/lights and regenerate the voxel
+	// floor textures from the live tokens. ----
 	function applyTheme() {
-		themed.forEach(({ target, token, lighten }) => applyToken(target, token, lighten));
-		renderOnce();
+		themedColors.forEach(({ target, token, lighten }) => applyToken(target, token, lighten));
+		themedFloors.forEach(({ material, baseToken, accentToken }) => {
+			material.map?.dispose();
+			material.map = voxelTexture(readToken(baseToken), readToken(accentToken));
+			material.needsUpdate = true;
+		});
 	}
 	new MutationObserver(applyTheme).observe(document.documentElement, {
 		attributes: true,
@@ -534,29 +746,14 @@ export function initRoomScene(
 	});
 	window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme);
 
-	// ---- sizing: fit the orthographic frustum to the host's aspect, then
-	// re-render once and reposition the character/labels at their current
-	// spots (their world coordinates haven't changed, only the projection). ----
+	// ---- sizing ----
 	function resize() {
 		const width = host.clientWidth;
 		const height = host.clientHeight;
 		if (!width || !height) return;
 		renderer.setSize(width, height);
-		const aspect = width / height;
-		const frustumWidth = Math.max(26, 13 * aspect);
-		const frustumHeight = frustumWidth / aspect;
-		camera.left = -frustumWidth / 2;
-		camera.right = frustumWidth / 2;
-		camera.top = frustumHeight / 2;
-		camera.bottom = -frustumHeight / 2;
+		camera.aspect = width / height;
 		camera.updateProjectionMatrix();
-		renderOnce();
-		placeCharacter(charX, charZ);
-		positionLabels();
-	}
-
-	function renderOnce() {
-		renderer.render(scene, camera);
 	}
 
 	if ('ResizeObserver' in window) {
@@ -564,7 +761,64 @@ export function initRoomScene(
 	} else {
 		window.addEventListener('resize', resize);
 	}
-
 	resize();
-	setActivity(ACTIVITY_BY_STATION.desk ?? 'idle');
+
+	// ---- continuous render loop: orbit damping, the walk tween, and the
+	// character's idle/work/present animation all need per-frame updates
+	// while the scene is visible. Paused when scrolled off-screen. ----
+	let inView = false;
+	let rafId = 0;
+
+	function animateCharacter(t: number) {
+		if (walking) {
+			const swing = Math.sin(t * 9) * 0.6;
+			legL.rotation.x = swing;
+			legR.rotation.x = -swing;
+			armL.rotation.x = -swing;
+			armR.rotation.x = swing;
+			character.position.y = Math.abs(Math.sin(t * 9)) * 0.05;
+			return;
+		}
+		character.position.y = 0;
+		if (prefersReduced) return;
+		switch (activity) {
+			case 'idle':
+				character.position.y = Math.sin(t * 1.6) * 0.02;
+				break;
+			case 'work':
+				armR.rotation.x = -0.5 + Math.sin(t * 3.4) * 0.45;
+				break;
+			case 'present':
+				armR.rotation.x = -0.8 + Math.sin(t * 1.8) * 0.3;
+				armL.rotation.x = Math.sin(t * 1.3) * 0.15;
+				break;
+			case 'sit':
+				// static seated pose, set once in settlePose()
+				break;
+		}
+	}
+
+	function frame(now: number) {
+		rafId = requestAnimationFrame(frame);
+		controls.update();
+		animateCharacter(now / 1000);
+		renderer.render(scene, camera);
+	}
+
+	const viewObserver = new IntersectionObserver(
+		(entries) => {
+			entries.forEach((entry) => {
+				inView = entry.isIntersecting;
+				if (inView && !rafId) rafId = requestAnimationFrame(frame);
+				if (!inView && rafId) {
+					cancelAnimationFrame(rafId);
+					rafId = 0;
+				}
+			});
+		},
+		{ threshold: 0.05 }
+	);
+	viewObserver.observe(host);
+
+	settlePose();
 }

@@ -1,53 +1,67 @@
 ---
-// Skills world: two rooms (Tech & AI, Mechanical Engineering) the character
-// walks between. This markup is the complete, accessible, zero-JS baseline:
-// every station is a native <details>/<summary> disclosure, grouped under a
-// real heading per room, fully keyboard operable and functional with
-// JavaScript disabled. A 2D character (a plain SVG, styled entirely off this
-// site's live CSS custom properties, no JS-driven recoloring needed) and a
-// 3D room scene layer on top of it are both progressive enhancements; if
-// WebGL or JS is unavailable, this grid stays the entire experience.
+// Skills world: a Minecraft-inspired voxel diorama of three rooms (Tech & AI
+// Lab, Mechanical Engineering, Community & Leadership) shown inside a
+// stylized desktop-window frame. This markup is the complete, accessible,
+// zero-JS baseline: every station is a native <details>/<summary>
+// disclosure, grouped under a real heading per room, fully keyboard operable
+// and functional with JavaScript disabled. The 3D scene (orbit camera, a
+// voxel character, shadows, GSAP-driven click-to-inspect) is a progressive
+// enhancement layered on top of this same content; if WebGL or JS is
+// unavailable, this grid stays the entire experience.
 import { rooms, stations } from '../data/room';
 ---
 
 <section id="skills" class="room-section section container">
 	<h3 class="mono room-heading">Skills workspace</h3>
 	<p class="room-hint fade-up" style="--stagger: 0">
-		Walk the space, room by room: the desk and the robot where the AI/ML practice runs, the
-		corkboard of shipped projects, the window for what comes next, and next door, the engine and
-		the drafting table where the mechanical foundation lives.
+		A small voxel world, three rooms: the Tech &amp; AI lab where the models and agents run, the
+		Mechanical Engineering shop where the Caterpillar-trained instincts live, and the Community
+		&amp; Leadership hall for the teaching and organizing. Drag to orbit, click anything to
+		inspect it.
 	</p>
 
-	{/* 3D + 2D enhancement layer: decorative only, hidden until the script
-	    below confirms WebGL is available and mounts a renderer inside it.
-	    With JS disabled or WebGL unavailable this stays display:none and the
-	    grouped stations below remain the entire experience, unchanged. */}
-	<div class="room-scene fade-up" style="--stagger: 1" data-room-scene aria-hidden="true">
-		<div class="room-character" data-character data-state="idle" aria-hidden="true">
-			<div class="char-body">
-				<svg class="char-svg" viewBox="-16 -48 32 48">
-					<g class="char-leg char-leg--l">
-						<rect x="-6" y="-16" width="6" height="16" rx="1.5" />
-					</g>
-					<g class="char-leg char-leg--r">
-						<rect x="0" y="-16" width="6" height="16" rx="1.5" />
-					</g>
-					<rect class="char-torso" x="-9" y="-36" width="18" height="20" rx="3" />
-					<g class="char-arm char-arm--l">
-						<rect x="-13" y="-34" width="5" height="15" rx="1.5" />
-					</g>
-					<g class="char-arm char-arm--r">
-						<rect x="8" y="-34" width="5" height="15" rx="1.5" />
-					</g>
-					<rect class="char-head" x="-7" y="-48" width="14" height="12" rx="3" />
-				</svg>
+	<div class="room-window fade-up" style="--stagger: 1">
+		<div class="room-window-bar">
+			<span class="room-window-dots" aria-hidden="true">
+				<span></span><span></span><span></span>
+			</span>
+			<span class="room-window-title mono">world.explore()</span>
+		</div>
+
+		<nav class="room-nav" aria-label="Jump to room">
+			{
+				rooms.map((room) => (
+					<button type="button" class="room-nav-btn mono" data-room-nav={room.id}>
+						{room.label}
+					</button>
+				))
+			}
+		</nav>
+
+		<div class="room-scene-wrap">
+			{/* 3D enhancement layer: decorative only, hidden until the script
+			    below confirms WebGL is available and mounts a renderer inside
+			    it. With JS disabled or WebGL unavailable this stays
+			    display:none and the grouped stations below remain the entire
+			    experience, unchanged. */}
+			<div class="room-scene" data-room-scene aria-hidden="true"></div>
+
+			{/* Floating inspect panel: populated by cloning the matching
+			    accessible station panel's real, already-rendered content, so
+			    there is exactly one source of truth for what it says. Empty
+			    and hidden until a station is inspected. */}
+			<div class="room-inspect glass" data-room-inspect hidden aria-hidden="true">
+				<button type="button" class="room-inspect-close" data-room-inspect-close aria-label="Close">
+					&times;
+				</button>
+				<div class="room-inspect-body" data-room-inspect-body></div>
 			</div>
 		</div>
 	</div>
 
 	{
 		rooms.map((room) => (
-			<div class="room-group">
+			<div class="room-group" data-room-group={room.id}>
 				<h4 class="mono room-group-heading">{room.label}</h4>
 				<div class="room-floor">
 					{stations
@@ -61,6 +75,21 @@ import { rooms, stations } from '../data/room';
 
 								<div class="room-panel glass">
 									{station.bio && <p class="room-bio">{station.bio}</p>}
+
+									{station.highlights && (
+										<ul role="list" class="room-highlights">
+											{station.highlights.map((line) => (
+												<li>{line}</li>
+											))}
+										</ul>
+									)}
+
+									{station.metric && (
+										<p class="room-metric mono">
+											<span class="room-metric-value">{station.metric.value}</span>{' '}
+											<span class="room-metric-label">{station.metric.label}</span>
+										</p>
+									)}
 
 									{station.tags && (
 										<ul role="list" class="room-tags">
@@ -82,23 +111,14 @@ import { rooms, stations } from '../data/room';
 										</ul>
 									)}
 
-									{station.projects && (
-										<ul role="list" class="room-projects">
-											{station.projects.map((project) => (
-												<li class="room-project">
-													<a class="room-project-link" href={project.href}>
-														<span class="room-project-title mono">{project.title}</span>
-														<span class="room-project-tagline">{project.tagline}</span>
-													</a>
-												</li>
+									{station.links && (
+										<div class="room-links">
+											{station.links.map((link) => (
+												<a class="room-link mono" href={link.href}>
+													{link.label} <span aria-hidden="true">&rarr;</span>
+												</a>
 											))}
-										</ul>
-									)}
-
-									{station.moreLink && (
-										<a class="room-link mono" href={station.moreLink.href}>
-											{station.moreLink.label} <span aria-hidden="true">&rarr;</span>
-										</a>
+										</div>
 									)}
 
 									{station.ctas && (
@@ -157,19 +177,36 @@ import { rooms, stations } from '../data/room';
 </script>
 
 <script>
-	// Loader for the 3D + 2D enhancement layer; the scene itself lives in
-	// src/scripts/room-scene.ts. three.js is the entire JS payload of the
-	// site (~130 KB gzipped), so the scene module is pulled in with a
+	// Room-nav buttons work two ways: they always scroll the matching
+	// accessible room group into view (so they're useful with no 3D at all),
+	// and if the 3D layer below has mounted, it additionally listens for
+	// this same click to fly the camera there (see room-scene.ts).
+	document.querySelectorAll<HTMLButtonElement>('.room-nav-btn').forEach((btn) => {
+		btn.addEventListener('click', () => {
+			const id = btn.dataset.roomNav;
+			const group = id && document.querySelector(`[data-room-group="${id}"]`);
+			group?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		});
+	});
+</script>
+
+<script>
+	// Loader for the 3D enhancement layer; the scene itself lives in
+	// src/scripts/room-scene.ts. three.js + gsap are the entire JS payload of
+	// the site (~150 KB gzipped), so the scene module is pulled in with a
 	// code-split dynamic import(), and only after BOTH gates pass: a cheap
 	// WebGL probe (no-WebGL visitors never download it) and the skills
 	// section approaching the viewport (everyone else defers it out of the
 	// critical path). If either gate fails, the grouped station grid below
 	// stays the entire experience, unchanged.
 	const sceneHost = document.querySelector<HTMLElement>('[data-room-scene]');
-	const characterEl = document.querySelector<HTMLElement>('[data-character]');
+	const inspectPanel = document.querySelector<HTMLElement>('[data-room-inspect]');
+	const inspectBody = document.querySelector<HTMLElement>('[data-room-inspect-body]');
+	const inspectClose = document.querySelector<HTMLElement>('[data-room-inspect-close]');
 	const stationDetails = document.querySelectorAll<HTMLDetailsElement>(
 		'.room-station[data-station-id]'
 	);
+	const roomNavButtons = document.querySelectorAll<HTMLButtonElement>('.room-nav-btn');
 
 	function webglAvailable(): boolean {
 		try {
@@ -183,12 +220,24 @@ import { rooms, stations } from '../data/room';
 		}
 	}
 
-	if (sceneHost && characterEl && stationDetails.length > 0 && webglAvailable()) {
+	if (
+		sceneHost &&
+		inspectPanel &&
+		inspectBody &&
+		inspectClose &&
+		stationDetails.length > 0 &&
+		webglAvailable()
+	) {
 		const host = sceneHost;
-		const character = characterEl;
 		const mount = () => {
 			import('../scripts/room-scene').then(
-				({ initRoomScene }) => initRoomScene(host, character, stationDetails),
+				({ initRoomScene }) =>
+					initRoomScene(host, stationDetails, {
+						panel: inspectPanel,
+						body: inspectBody,
+						closeBtn: inspectClose,
+						navButtons: roomNavButtons,
+					}),
 				() => {
 					/* chunk failed to load (offline, blocked): the accessible
 					   station grid below is the whole experience, as with no JS */
@@ -225,24 +274,92 @@ import { rooms, stations } from '../data/room';
 	}
 
 	.room-hint {
-		max-width: 62ch;
+		max-width: 68ch;
 		color: var(--color-text-muted);
 		font-size: 0.9rem;
+		margin-bottom: var(--space-4);
+	}
+
+	/* ---- desktop-style window chrome around the 3D diorama ---- */
+	.room-window {
+		border: 1px solid var(--glass-border);
+		border-radius: var(--glass-radius-panel);
+		overflow: hidden;
+		background: var(--glass-bg-panel);
+		backdrop-filter: blur(var(--glass-blur-panel)) saturate(var(--glass-saturate));
 		margin-bottom: var(--space-5);
+	}
+
+	.room-window-bar {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		padding: var(--space-2) var(--space-3);
+		border-bottom: 1px solid var(--glass-border);
+	}
+
+	.room-window-dots {
+		display: inline-flex;
+		gap: 6px;
+	}
+
+	.room-window-dots span {
+		width: 9px;
+		height: 9px;
+		border-radius: 50%;
+		background: var(--color-border);
+	}
+
+	.room-window-title {
+		font-size: 0.72rem;
+		color: var(--color-text-muted);
+		letter-spacing: 0.04em;
+	}
+
+	.room-nav {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		padding: var(--space-2) var(--space-3);
+		border-bottom: 1px solid var(--glass-border);
+	}
+
+	.room-nav-btn {
+		font-size: 0.7rem;
+		letter-spacing: 0.04em;
+		color: var(--color-text-muted);
+		border: 1px solid var(--glass-border);
+		border-radius: var(--radius);
+		padding: 6px 12px;
+		transition:
+			color var(--transition-fast),
+			border-color var(--transition-fast);
+	}
+
+	.room-nav-btn:hover,
+	.room-nav-btn:focus-visible {
+		color: var(--color-accent-small);
+		border-color: var(--color-accent-small);
+	}
+
+	.room-nav-btn:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
+	}
+
+	.room-scene-wrap {
+		position: relative;
 	}
 
 	/* ---- 3D scene host: display:none until the enhancement script confirms
 	   WebGL and mounts a canvas, so no-JS / no-WebGL visitors never see an
-	   empty gap. Decorative only: aria-hidden in the markup and
-	   pointer-events: none here except the canvas itself, which needs
-	   pointer events for the click-to-inspect raycasting. The stations below
-	   remain the real, always-available controls regardless. ---- */
+	   empty gap. Decorative only in the accessibility tree (aria-hidden),
+	   but the canvas itself needs pointer events for orbit-drag and
+	   click-to-inspect raycasting. The stations below remain the real,
+	   always-available controls regardless. ---- */
 	.room-scene {
 		display: none;
-		position: relative;
-		height: clamp(300px, 46vw, 460px);
-		margin-bottom: var(--space-4);
-		overflow: hidden;
+		height: clamp(340px, 52vw, 560px);
 	}
 
 	.room-scene.is-active {
@@ -253,7 +370,11 @@ import { rooms, stations } from '../data/room';
 		display: block;
 		width: 100%;
 		height: 100%;
-		cursor: pointer;
+		cursor: grab;
+	}
+
+	.room-scene :global(canvas.is-dragging) {
+		cursor: grabbing;
 	}
 
 	/* Floating room labels: created dynamically by room-scene.ts (they exist
@@ -264,7 +385,6 @@ import { rooms, stations } from '../data/room';
 		position: absolute;
 		top: 0;
 		left: 0;
-		transform-origin: center;
 		translate: -50% -100%;
 		font-family: var(--font-mono);
 		font-size: 0.68rem;
@@ -275,147 +395,61 @@ import { rooms, stations } from '../data/room';
 		pointer-events: none;
 	}
 
-	/* ---- 2D character: a plain SVG positioned over the 3D canvas. Its
-	   screen position is set each frame by room-scene.ts (projecting the
-	   character's room coordinates through the fixed 3D camera), so this
-	   stays a flat, cheap DOM element instead of extra WebGL geometry. Colors
-	   come straight from the site's live tokens, no JS recoloring needed. ---- */
-	.room-character {
+	/* ---- floating inspect panel ---- */
+	.room-inspect {
 		position: absolute;
-		top: 0;
-		left: 0;
-		width: 40px;
-		height: 60px;
-		margin-left: -20px;
-		margin-top: -60px;
+		top: var(--space-3);
+		right: var(--space-3);
+		width: min(320px, calc(100% - 2 * var(--space-3)));
+		max-height: calc(100% - 2 * var(--space-3));
+		overflow-y: auto;
+		padding: var(--space-4);
+		opacity: 0;
+		transform: translateY(-8px) scale(0.97);
 		pointer-events: none;
-		will-change: transform;
 	}
 
-	.char-svg {
-		width: 100%;
-		height: 100%;
-		overflow: visible;
+	.room-inspect.is-open {
+		pointer-events: auto;
 	}
 
-	.char-torso {
-		fill: var(--color-accent);
+	.room-inspect-close {
+		position: absolute;
+		top: var(--space-2);
+		right: var(--space-2);
+		width: 26px;
+		height: 26px;
+		line-height: 1;
+		font-size: 1.1rem;
+		color: var(--color-text-muted);
+		border-radius: 50%;
+		transition:
+			color var(--transition-fast),
+			background-color var(--transition-fast);
 	}
 
-	.char-head {
-		fill: var(--color-text);
+	.room-inspect-close:hover,
+	.room-inspect-close:focus-visible {
+		color: var(--color-text);
+		background-color: var(--glass-bg-node);
 	}
 
-	.char-leg rect,
-	.char-arm rect {
-		fill: var(--color-accent-alt);
+	.room-inspect-close:focus-visible {
+		outline: 2px solid var(--color-accent);
+		outline-offset: 2px;
 	}
 
-	@keyframes char-idle-bob {
-		0%,
-		100% {
-			transform: translateY(0);
-		}
-		50% {
-			transform: translateY(-2px);
-		}
-	}
-
-	.room-character[data-state='idle'] .char-body,
-	.room-character[data-state='walking'] .char-body {
-		animation: char-idle-bob 2.2s ease-in-out infinite;
-	}
-
-	@keyframes char-walk-leg-l {
-		0%,
-		100% {
-			transform: rotate(20deg);
-		}
-		50% {
-			transform: rotate(-20deg);
-		}
-	}
-	@keyframes char-walk-leg-r {
-		0%,
-		100% {
-			transform: rotate(-20deg);
-		}
-		50% {
-			transform: rotate(20deg);
-		}
-	}
-	@keyframes char-walk-arm-l {
-		0%,
-		100% {
-			transform: rotate(-16deg);
-		}
-		50% {
-			transform: rotate(16deg);
-		}
-	}
-	@keyframes char-walk-arm-r {
-		0%,
-		100% {
-			transform: rotate(16deg);
-		}
-		50% {
-			transform: rotate(-16deg);
-		}
-	}
-
-	.char-leg--l,
-	.char-leg--r {
-		transform-origin: 0px -16px;
-	}
-	.char-arm--l,
-	.char-arm--r {
-		transform-origin: 0px -34px;
-	}
-
-	.room-character[data-state='walking'] .char-leg--l {
-		animation: char-walk-leg-l 0.5s ease-in-out infinite;
-	}
-	.room-character[data-state='walking'] .char-leg--r {
-		animation: char-walk-leg-r 0.5s ease-in-out infinite;
-	}
-	.room-character[data-state='walking'] .char-arm--l {
-		animation: char-walk-arm-l 0.5s ease-in-out infinite;
-	}
-	.room-character[data-state='walking'] .char-arm--r {
-		animation: char-walk-arm-r 0.5s ease-in-out infinite;
-	}
-
-	/* sit: legs fold forward, as if resting under a desk/table */
-	.room-character[data-state='sit'] .char-leg--l {
-		transform: rotate(78deg);
-	}
-	.room-character[data-state='sit'] .char-leg--r {
-		transform: rotate(78deg);
-	}
-
-	/* work: one arm cycles like it's turning a wrench or typing */
-	@keyframes char-work-arm {
-		0%,
-		100% {
-			transform: rotate(-26deg);
-		}
-		50% {
-			transform: rotate(14deg);
-		}
-	}
-	.room-character[data-state='work'] .char-arm--r {
-		animation: char-work-arm 0.9s ease-in-out infinite;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.room-character * {
-			animation: none !important;
+	@media (max-width: 640px) {
+		.room-inspect {
+			left: var(--space-2);
+			right: var(--space-2);
+			width: auto;
 		}
 	}
 
 	/* ---- room groups: each room gets its own labeled sub-heading and
 	   station grid, 2x2 on wide screens, single column on phones. ---- */
-	.room-group + .room-group {
+	.room-group {
 		margin-top: var(--space-5);
 	}
 
@@ -484,8 +518,59 @@ import { rooms, stations } from '../data/room';
 		margin: 0;
 	}
 
+	.room-bio + .room-highlights,
 	.room-bio + .room-tags {
 		margin-top: var(--space-3);
+	}
+
+	.room-highlights {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-1);
+		margin: 0;
+		padding: 0;
+		font-size: 0.85rem;
+		line-height: 1.55;
+	}
+
+	.room-highlights li {
+		position: relative;
+		list-style: none;
+		padding-left: var(--space-2);
+		color: var(--color-text);
+	}
+
+	.room-highlights li::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 0.6em;
+		width: 4px;
+		height: 4px;
+		background-color: var(--color-accent-small);
+	}
+
+	.room-highlights + .room-tags,
+	.room-highlights + .room-metric {
+		margin-top: var(--space-3);
+	}
+
+	.room-metric {
+		margin: 0;
+	}
+
+	.room-metric-value {
+		font-size: 1rem;
+		color: var(--color-accent-small);
+	}
+
+	.room-metric-label {
+		font-size: 0.72rem;
+		color: var(--color-text-muted);
+	}
+
+	.room-metric + .room-tags {
+		margin-top: var(--space-2);
 	}
 
 	/* ---- tag chips with icons ---- */
@@ -515,56 +600,6 @@ import { rooms, stations } from '../data/room';
 		fill: currentColor;
 	}
 
-	/* ---- project list (corkboard) ---- */
-	.room-projects {
-		display: flex;
-		flex-direction: column;
-		margin: 0;
-		padding: 0;
-	}
-
-	.room-project {
-		list-style: none;
-	}
-
-	.room-project + .room-project {
-		border-top: 1px solid var(--glass-border);
-	}
-
-	.room-project-link {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		padding: var(--space-2) 0;
-		transition: color var(--transition-fast);
-	}
-
-	.room-project-title {
-		font-size: 0.72rem;
-		color: var(--color-text);
-		transition: color var(--transition-fast);
-	}
-
-	.room-project-tagline {
-		font-size: 0.78rem;
-		line-height: 1.5;
-		color: var(--color-text-muted);
-	}
-
-	.room-project-link:hover .room-project-title,
-	.room-project-link:focus-visible .room-project-title {
-		color: var(--color-accent-small);
-	}
-
-	.room-project-link:focus-visible {
-		outline: 2px solid var(--color-accent);
-		outline-offset: 2px;
-	}
-
-	.room-projects + .room-link {
-		margin-top: var(--space-3);
-	}
-
 	/* ---- CTAs (window) ---- */
 	.room-ctas {
 		display: flex;
@@ -586,12 +621,18 @@ import { rooms, stations } from '../data/room';
 		margin: 0;
 	}
 
-	/* ---- shared inline link ---- */
+	/* ---- shared inline links ---- */
+	.room-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		margin-top: var(--space-3);
+	}
+
 	.room-link {
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		margin-top: var(--space-2);
 		font-size: 0.72rem;
 		color: var(--color-accent-small);
 		border-bottom: 1px solid transparent;

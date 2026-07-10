@@ -1,25 +1,27 @@
-// Data model for the workspace "world" rendered by SkillsRoom.astro: two
-// rooms (Tech & AI, Mechanical Engineering), each holding a handful of
-// stations the character can walk to. This file is the single source of
-// truth for both the accessible baseline DOM and the 3D/2D hotspot layer, so
-// nothing here depends on WebGL or JavaScript being available.
+// Data model for the workspace "world" rendered by SkillsRoom.astro: three
+// rooms (Tech & AI, Mechanical Engineering, Community & Leadership), each a
+// place the voxel character can walk to and inspect. This file is the single
+// source of truth for both the accessible baseline DOM and the 3D hotspot
+// layer, so nothing here depends on WebGL or JavaScript being available.
 //
-// Content is grounded in already-verified copy: the engine/desk bios are the
-// exact input-layer descriptions carried over from the original network
-// diagram (originally paraphrased from About.astro), tag lists are
-// re-exported unchanged from skills.ts (split across stations by where they
-// actually apply, never duplicated), corkboard entries are the actual
-// projects from projects.ts (title/tagline reused verbatim, deep-linked to
-// each ProjectCard via its slug id), and the window CTAs reuse the exact
-// heading text and email already on Contact.astro. The short connecting
-// lines on cad-computer/robot/aircraft are descriptive copy about what the
-// station represents, not new factual claims.
+// Every station is grounded in already-verified copy: project stations reuse
+// projects.ts verbatim (title/tagline/description/tags/metric/links),
+// heavy-equipment/desk bios are the exact input-layer descriptions carried
+// over from the original network diagram (paraphrased from About.astro),
+// tag lists are re-exported unchanged from skills.ts (split across stations
+// by where they actually apply, never duplicated), community stations reuse
+// Leadership.astro's timeline bullets verbatim, the awards station reuses
+// achievements.ts verbatim, and the window CTAs reuse Contact.astro's
+// heading and email. Short connecting lines on cad-computer/robot/
+// smart-factory/server-rack describe what the station represents, not new
+// factual claims.
 
 import { primarySkillGroups, foundationSkillGroups } from './skills';
-import { projects } from './projects';
+import { projects, type Project } from './projects';
+import { certifications, awards } from './achievements';
 import { getTagIcon, type TagIcon } from './icons';
 
-export type RoomId = 'tech' | 'mechanical';
+export type RoomId = 'tech' | 'mechanical' | 'community';
 
 export interface RoomInfo {
 	id: RoomId;
@@ -27,13 +29,14 @@ export interface RoomInfo {
 }
 
 export const rooms: RoomInfo[] = [
-	{ id: 'tech', label: 'Tech & AI' },
+	{ id: 'tech', label: 'Tech & AI Lab' },
 	{ id: 'mechanical', label: 'Mechanical Engineering' },
+	{ id: 'community', label: 'Community & Leadership' },
 ];
 
-/** What the character does once it arrives at a station, driving the 2D
- * sprite's animation state. */
-export type StationActivity = 'sit' | 'work' | 'idle';
+/** What the character does once it arrives at a station, driving the voxel
+ * character's animation state. */
+export type StationActivity = 'sit' | 'work' | 'present' | 'idle';
 
 export interface StationTag {
 	label: string;
@@ -41,10 +44,8 @@ export interface StationTag {
 	icon?: TagIcon;
 }
 
-export interface StationProject {
-	title: string;
-	tagline: string;
-	/** In-page anchor to the project's card (ProjectCard renders id={slug}). */
+export interface StationLink {
+	label: string;
 	href: string;
 }
 
@@ -66,12 +67,14 @@ export interface Station {
 	activity: StationActivity;
 	/** Real prose content. */
 	bio?: string;
+	/** Extra real bullet points (project descriptions, timeline bullets). */
+	highlights?: string[];
 	/** Skill tags with icons. */
 	tags?: StationTag[];
-	/** Project links (corkboard station). */
-	projects?: StationProject[];
-	/** "View all projects" style link shown after the project list. */
-	moreLink?: { href: string; label: string };
+	/** Headline metric, e.g. a project's result. */
+	metric?: { value: string; label: string };
+	/** Real outbound/in-page links (project code/live, "view all", etc.). */
+	links?: StationLink[];
 	/** Calls to action (window station). */
 	ctas?: StationCta[];
 }
@@ -82,13 +85,36 @@ function toStationTags(groups: typeof primarySkillGroups): StationTag[] {
 	);
 }
 
-const [aiGroup, ...restPrimaryGroups] = primarySkillGroups; // AI / ML, then Languages/Frameworks/Cloud & DevOps/Databases
+const [aiGroup, ...restPrimaryGroups] = primarySkillGroups; // AI / ML, then Languages/Frameworks/Databases
+const cloudGroup = restPrimaryGroups.find((g) => g.label === 'Cloud & DevOps')!;
+const otherPrimaryGroups = restPrimaryGroups.filter((g) => g.label !== 'Cloud & DevOps');
 const [cadGroup, cfdGroup] = foundationSkillGroups;
 
-const SEE_EXPERIENCE = { href: '#experience', label: 'See experience' };
+const SEE_EXPERIENCE: StationLink = { label: 'See experience', href: '#experience' };
+const SEE_COMMUNITY: StationLink = { label: 'See full story', href: '#community' };
+
+function projectStation(project: Project): Station {
+	return {
+		id: `project-${project.slug}`,
+		room: 'tech',
+		hotspot: project.title,
+		heading: project.title,
+		activity: 'idle',
+		bio: project.tagline,
+		highlights: project.description,
+		tags: project.tags.map((tag) => ({ label: tag, icon: getTagIcon(tag) })),
+		metric: project.metric,
+		links: [
+			project.links.code && { label: 'Code', href: project.links.code },
+			project.links.live && { label: 'Live', href: project.links.live },
+			project.links.demo && { label: 'Demo', href: project.links.demo },
+			{ label: 'Open project card', href: `#${project.slug}` },
+		].filter(Boolean) as StationLink[],
+	};
+}
 
 export const stations: Station[] = [
-	// ---- Tech & AI room ----
+	// ==================== Tech & AI Lab ====================
 	{
 		id: 'desk',
 		room: 'tech',
@@ -96,8 +122,8 @@ export const stations: Station[] = [
 		heading: 'AI/ML Practice',
 		activity: 'sit',
 		bio: 'Now an AI/ML Engineer Intern at NEOTEX.ai and a PyTorch Ambassador for the Linux Foundation, organizing deep-learning events across Sub-Saharan Africa.',
-		tags: toStationTags(restPrimaryGroups),
-		moreLink: SEE_EXPERIENCE,
+		tags: toStationTags(otherPrimaryGroups),
+		links: [SEE_EXPERIENCE],
 	},
 	{
 		id: 'robot',
@@ -107,21 +133,19 @@ export const stations: Station[] = [
 		activity: 'work',
 		bio: 'Where the AI/ML tooling lives: the models, agents, and vision systems that watch and act on the real world.',
 		tags: toStationTags([aiGroup]),
-		moreLink: SEE_EXPERIENCE,
+		links: [SEE_EXPERIENCE],
 	},
 	{
-		id: 'corkboard',
+		id: 'server-rack',
 		room: 'tech',
-		hotspot: 'Corkboard',
-		heading: 'Projects',
+		hotspot: 'Server Rack',
+		heading: 'Cloud & Infrastructure',
 		activity: 'idle',
-		projects: projects.map((project) => ({
-			title: project.title,
-			tagline: project.tagline,
-			href: `#${project.slug}`,
-		})),
-		moreLink: { href: '#projects', label: 'View all projects' },
+		bio: 'Where the deployed systems actually run: containers, cloud runtimes, and the pipelines that ship them.',
+		tags: toStationTags([cloudGroup]),
+		links: [SEE_EXPERIENCE],
 	},
+	...projects.map(projectStation),
 	{
 		id: 'window',
 		room: 'tech',
@@ -144,15 +168,15 @@ export const stations: Station[] = [
 		],
 	},
 
-	// ---- Mechanical Engineering room ----
+	// ==================== Mechanical Engineering ====================
 	{
-		id: 'engine',
+		id: 'heavy-equipment',
 		room: 'mechanical',
-		hotspot: 'Engine',
+		hotspot: 'Heavy Equipment',
 		heading: 'Mechanical Engineering',
 		activity: 'work',
 		bio: 'Trained as a mechanical engineer first: internships spent elbow-deep in diesel engines and hydraulics on Caterpillar heavy equipment. That is where the instrument-before-you-claim discipline comes from.',
-		moreLink: SEE_EXPERIENCE,
+		links: [SEE_EXPERIENCE],
 	},
 	{
 		id: 'cad-computer',
@@ -162,16 +186,58 @@ export const stations: Station[] = [
 		activity: 'sit',
 		bio: 'Where mechanical designs get drafted and detailed before anything is built.',
 		tags: toStationTags([cadGroup]),
-		moreLink: SEE_EXPERIENCE,
+		links: [SEE_EXPERIENCE],
 	},
 	{
-		id: 'aircraft',
+		id: 'smart-factory',
 		room: 'mechanical',
-		hotspot: 'Aircraft',
-		heading: 'Simulation & Analysis',
+		hotspot: 'Smart Factory',
+		heading: 'Predictive Maintenance',
 		activity: 'work',
-		bio: 'Where a design gets tested against physics before anyone trusts it.',
+		bio: 'Ran maintenance and repair workflows on heavy machinery, the same reliability discipline behind industrial predictive-maintenance systems.',
 		tags: toStationTags([cfdGroup]),
-		moreLink: SEE_EXPERIENCE,
+		links: [SEE_EXPERIENCE],
+	},
+
+	// ==================== Community & Leadership ====================
+	{
+		id: 'stage',
+		room: 'community',
+		hotspot: 'Stage',
+		heading: 'Organizer, Deep Learning IndabaX DRC',
+		activity: 'present',
+		bio: 'Feb 2025 - Present',
+		highlights: [
+			"Co-organized national AI conference events across the Democratic Republic of Congo: the kind of ML education infrastructure that didn't exist locally before.",
+			'Ran the 2025 flood-detection workshop that turned into the Sentinel-1/2 segmentation project I later shipped as a public repo.',
+		],
+		links: [SEE_COMMUNITY],
+	},
+	{
+		id: 'whiteboard',
+		room: 'community',
+		hotspot: 'Whiteboard',
+		heading: 'Mechanical Engineering Club (NEXT GEARS), Mapon University',
+		activity: 'present',
+		bio: 'President (Dec 2023 - Nov 2024), Vice President (Nov 2022 - Nov 2023)',
+		highlights: [
+			'Led multi-disciplinary project teams and pushed decisions through Python-based analysis instead of gut feel.',
+			'Mentored 20+ students in SolidWorks, FreeCAD, and Python for engineering work.',
+			'Co-led a solar cooker build, running CFD in COMSOL to check thermal performance before cutting any metal.',
+			"Trained 20+ club members in AutoCAD and SolidWorks, raising the team's baseline CAD competency.",
+		],
+		links: [SEE_COMMUNITY],
+	},
+	{
+		id: 'awards-shelf',
+		room: 'community',
+		hotspot: 'Awards Shelf',
+		heading: 'Awards & Certifications',
+		activity: 'idle',
+		highlights: [
+			...certifications.map((c) => `${c.name} - ${c.org}`),
+			...awards.map((a) => `${a.year}: ${a.desc}`),
+		],
+		links: [{ label: 'See full list', href: '#achievements' }],
 	},
 ];

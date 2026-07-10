@@ -1,21 +1,7 @@
 ---
 // Achievements: certifications (badge layout) + awards (terse list). Continues the
 // Community & Awards section started in Leadership.astro: no separate numbered eyebrow.
-const certifications = [
-	{ name: 'PyTorch Ambassador', org: 'Linux Foundation' },
-	{ name: 'AI Engineer for Data Scientists Associate', org: 'DataCamp' },
-	{ name: 'Disaster Monitoring Using Satellite Imagery', org: 'NVIDIA' },
-	{ name: 'Generative AI', org: 'NVIDIA' },
-	{ name: 'Getting Started with AI on Jetson Nano', org: 'NVIDIA' },
-	{ name: 'Getting Started with Deep Learning', org: 'NVIDIA' },
-	{ name: 'Caterpillar Technician for the World', org: 'Caterpillar' },
-];
-
-const awards = [
-	{ year: '2026', desc: 'Top-10 team, Umurava AI Hackathon, Kigali, Rwanda' },
-	{ year: '2022', desc: '2nd place, Deep Learning IndabaX DRC Hackathon' },
-	{ year: '2019–24', desc: 'Foundation Mapon Scholarship' },
-];
+import { certifications, awards } from '../data/achievements';
 ---
 
 <section id="achievements" class="achievements-section section container">
