@@ -91,6 +91,13 @@ const contactLinks = [
 			transform var(--transition-fast);
 	}
 
+	/* Light theme: the brighter accent (#b46520) under the near-white label drops
+	   to ~3.9:1 — below AA. The darker accent-small (#9a5517) clears 4.5:1. */
+	:root[data-theme='light'] .btn-primary {
+		background-color: var(--color-accent-small);
+		border-color: var(--color-accent-small);
+	}
+
 	.btn-primary:hover,
 	.btn-primary:focus-visible {
 		background-color: var(--color-accent-small);
@@ -131,7 +138,7 @@ const contactLinks = [
 
 	.contact-link:hover,
 	.contact-link:focus-visible {
-		color: var(--color-accent);
+		color: var(--color-accent-small);
 		border-color: var(--color-accent);
 	}
 

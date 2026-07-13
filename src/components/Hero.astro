@@ -188,6 +188,13 @@ const facts = [
 		border-color: var(--color-accent);
 	}
 
+	/* Light theme: the brighter accent (#b46520) under the near-white label drops
+	   to ~3.9:1 — below AA. The darker accent-small (#9a5517) clears 4.5:1. */
+	:root[data-theme='light'] .btn-primary {
+		background-color: var(--color-accent-small);
+		border-color: var(--color-accent-small);
+	}
+
 	.btn-primary:hover,
 	.btn-primary:focus-visible {
 		background-color: var(--color-accent-small);
@@ -204,7 +211,7 @@ const facts = [
 	.btn-secondary:hover,
 	.btn-secondary:focus-visible {
 		border-color: var(--color-accent);
-		color: var(--color-accent);
+		color: var(--color-accent-small);
 		transform: translateY(-1px);
 	}
 
@@ -245,7 +252,7 @@ const facts = [
 
 	a.hero-fact-value:hover,
 	a.hero-fact-value:focus-visible {
-		color: var(--color-accent);
+		color: var(--color-accent-small);
 		border-color: var(--color-accent);
 	}
 

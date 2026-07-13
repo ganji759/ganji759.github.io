@@ -17,6 +17,41 @@ const navItems = ['About', 'Experience', 'Projects', 'Research', 'Community', 'C
 // SEO / social preview
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const socialImageURL = new URL('/social-card.png', Astro.site);
+const socialImageAlt =
+	'Pacifique Mugisho — AI/ML Engineer and PyTorch Ambassador, Kampala, Uganda';
+
+// Structured data: a Person schema is the highest-value piece for a portfolio
+// whose main search traffic is recruiters googling the name — it ties the name
+// to the role, location, and verified profiles (sameAs) for name-query results.
+const personSchema = {
+	'@context': 'https://schema.org',
+	'@type': 'Person',
+	name: 'Pacifique Mugisho',
+	jobTitle: 'AI/ML Engineer',
+	description:
+		'AI/ML engineer and PyTorch Ambassador building production machine learning systems — multi-agent LLM applications, geospatial pipelines, on-device computer vision, and physics-informed neural networks.',
+	url: Astro.site?.href,
+	email: 'mailto:pacymugisho@gmail.com',
+	image: socialImageURL.href,
+	address: {
+		'@type': 'PostalAddress',
+		addressLocality: 'Kampala',
+		addressCountry: 'UG',
+	},
+	knowsAbout: [
+		'Machine Learning',
+		'PyTorch',
+		'Computer Vision',
+		'Geospatial Machine Learning',
+		'Physics-Informed Neural Networks',
+		'Multi-Agent LLM Systems',
+	],
+	sameAs: [
+		'https://github.com/ganji759',
+		'https://www.linkedin.com/in/pacifique-mugisho-a487801b7',
+		'https://twitter.com/pacymugisho',
+	],
+};
 ---
 
 <html lang="en" data-theme="dark">
@@ -70,6 +105,7 @@ const socialImageURL = new URL('/social-card.png', Astro.site);
 		<meta property="og:image" content={socialImageURL} />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
+		<meta property="og:image:alt" content={socialImageAlt} />
 		<meta property="og:locale" content="en_US" />
 
 		<!-- Twitter card -->
@@ -79,6 +115,10 @@ const socialImageURL = new URL('/social-card.png', Astro.site);
 		<meta name="twitter:title" content={title} />
 		<meta name="twitter:description" content={description} />
 		<meta name="twitter:image" content={socialImageURL} />
+		<meta name="twitter:image:alt" content={socialImageAlt} />
+
+		<!-- Structured data (JSON-LD): Person schema for name-query search results -->
+		<script type="application/ld+json" set:html={JSON.stringify(personSchema)} />
 	</head>
 	<body>
 		<AmbientBackground />
@@ -218,7 +258,7 @@ const socialImageURL = new URL('/social-card.png', Astro.site);
 			.nav-link:hover,
 			.nav-link:focus-visible,
 			.nav-link.is-active {
-				color: var(--color-accent);
+				color: var(--color-accent-small);
 				border-bottom-color: var(--color-accent);
 			}
 
@@ -242,7 +282,7 @@ const socialImageURL = new URL('/social-card.png', Astro.site);
 
 			.theme-toggle:hover,
 			.theme-toggle:focus-visible {
-				color: var(--color-accent);
+				color: var(--color-accent-small);
 				border-color: var(--color-accent);
 			}
 
