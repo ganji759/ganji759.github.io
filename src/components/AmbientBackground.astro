@@ -1,24 +1,14 @@
 ---
 /*
-  Reusable "aurora over terrain" ambient background.
-  Mounted once in Layout.astro (body, before the header). Drop
-  <AmbientBackground /> anywhere else in the document body if it is ever
-  needed elsewhere; it is fixed/z-index:-1 so it always sits behind .glass
-  surfaces.
-
-  Pure CSS: 3 blurred blob layers (.backdrop-blob) drift on independent
-  70s/90s/110s loops (see global.css), plus the existing hero topographic
-  graticule + contour-line SVG reused here at reduced opacity for brand
-  continuity. All colors and durations come from the design tokens added in
-  global.css, no new hues or magic numbers are introduced here.
+  Quiet topographic backdrop: a faint graticule grid + three contour lines,
+  reusing the hero's map motif at low opacity for brand continuity. Mounted
+  once in Layout.astro (fixed, z-index:-1) so it sits behind every .glass
+  surface. Pure CSS/SVG, no animation and no glow — deliberately flat so the
+  foreground content carries the page.
 */
 ---
 
 <div class="backdrop" aria-hidden="true">
-	<div class="backdrop-blob backdrop-blob--amber"></div>
-	<div class="backdrop-blob backdrop-blob--sage"></div>
-	<div class="backdrop-blob backdrop-blob--cool"></div>
-
 	<svg
 		class="backdrop-terrain"
 		width="100%"
