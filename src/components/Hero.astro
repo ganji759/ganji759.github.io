@@ -79,7 +79,7 @@ const socials = [
 			</div>
 
 			<div class="ff" id="ff">
-				<div class="ff-art">
+				<div class="ff-art" style={`--cols:${portrait.cols};--aspect:${portrait.aspect}`}>
 					<canvas
 						id="portrait"
 						role="img"
@@ -744,11 +744,13 @@ const socials = [
 		touch-action: manipulation;
 	}
 
+	/* One glyph per cell, as on the canvas: Source Code Pro advances 0.6 em. */
 	.ff-fallback {
+		--art-w: 324px;
 		margin: 0;
-		font-family: var(--mono);
-		font-size: 11px;
-		line-height: 13.64px;
+		font-family: 'Source Code Pro', var(--mono);
+		font-size: calc(var(--art-w) / var(--cols) / 0.6);
+		line-height: calc(var(--art-w) / var(--cols) * var(--aspect));
 		color: var(--muted);
 		overflow: hidden;
 	}
@@ -1041,8 +1043,7 @@ const socials = [
 			max-width: 236px;
 		}
 		.ff-fallback {
-			font-size: 8px;
-			line-height: 9.92px;
+			--art-w: 236px;
 		}
 		.ff-row.minor {
 			display: none;

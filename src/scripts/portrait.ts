@@ -1,8 +1,9 @@
 // Live ASCII portrait: the fastfetch face, drawn glyph by glyph on a canvas.
 //  - sharp: one canvas pixel per screen pixel (up to 3x), and the resting
 //    face is drawn once into a layer, so no glyph is ever resampled
-//  - every cell is a letter: the lightest parts are inverse cells (a dark
-//    letter on a light cell, as a terminal draws selected text)
+//  - the glyphs are the GitHub banner's: asciifetch picks each one from the
+//    95 printable ASCII characters, regular or bold, by its ink in Source
+//    Code Pro, and the canvas draws them in that font
 //  - words: the face is made of skills. A hover (or a tap) shows them, and
 //    now and then one word lights up on its own
 //  - boot: rows decode from random glyphs, top to bottom (matrix: rain)
@@ -27,10 +28,10 @@ export interface Portrait {
 interface Cell {
 	x: number;
 	y: number;
-	/** The resting glyph, from the tone ramp. */
+	/** The resting glyph, from the tone ramp, and its weight. */
 	ch: string;
-	/** Tone step, 0 (dark) to 15 (light), and the same as 0 to 1. 12 and up: an inverse cell. */
-	tn: number;
+	bold: boolean;
+	/** Tone, 0 (dark) to 1 (light). */
 	t: number;
 	/** The photo's hue at an even brightness. */
 	rgb: RGB;
@@ -41,9 +42,6 @@ interface Cell {
 	ink: RGB;
 	alpha: number;
 	css: string;
-	/** At rest: the glyph colour (dark in an inverse cell), and the cell colour under it ('' for none). */
-	restCss: string;
-	bg: string;
 	/** The cell in canvas px, on whole pixels. */
 	rx: number;
 	ry: number;
@@ -63,8 +61,6 @@ interface Cell {
 interface Look {
 	/** Effects light glyphs up toward this colour. */
 	light: RGB;
-	/** The colour behind the glyphs. Inverse cells take their dark letters from it. */
-	base: RGB;
 	/** Ink colour and opacity for a cell of this hue and tone. */
 	ink(rgb: RGB, t: number): [RGB, number];
 }
@@ -92,13 +88,10 @@ const BLINK_MS = 180;
 const RAIN_SPEED = 0.045; // rows per ms
 const DROP_SPEED = 0.024; // rows per ms
 const MAX_CELL = 7.5; // widest cell
-// Inverse cells (tones 12 to 15): the opacity of the light cell. A faint glow
-// under tones 10 and 11 gives the light parts soft edges.
-const INVERSE_BG = [0.36, 0.52, 0.68, 0.84];
-const GLOW: Record<number, number> = { 10: 0.1, 11: 0.2 };
+// The banner's font (linked in Layout.astro). The glyphs were picked by their ink in it.
+const FONT = '"Source Code Pro", ui-monospace, monospace';
 
 const WHITE: RGB = [240, 248, 242];
-const TERM: RGB = [10, 15, 13]; // the terminal window behind the canvas (.term in Hero.astro)
 // Game Boy greens, dark to light.
 const GB: RGB[] = [
 	[8, 24, 32],
@@ -121,12 +114,12 @@ const rand = (n: number): number => Math.floor(Math.random() * n);
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 
 const LOOKS: Record<PortraitStyle, Look> = {
-	natural: { light: WHITE, base: TERM, ink: (rgb) => [rgb, 1] },
+	natural: { light: WHITE, ink: (rgb) => [rgb, 1] },
 	// Gameboy is drawn in pixels; glyphs only show for effects.
-	gameboy: { light: GB[0], base: GB[3], ink: () => [GB[0], 1] },
-	blueprint: { light: [255, 255, 255], base: SHEET, ink: (_, t) => [[230, 242, 255], 0.3 + 0.7 * t] },
+	gameboy: { light: GB[0], ink: () => [GB[0], 1] },
+	blueprint: { light: [255, 255, 255], ink: (_, t) => [[230, 242, 255], 0.3 + 0.7 * t] },
 	// Matrix: green by tone, on a steep curve, so the shadows stay dim.
-	matrix: { light: [214, 255, 224], base: NIGHT, ink: (_, t) => [mixRGB([0, 50, 18], [150, 255, 175], Math.pow(t, 1.4)), 1] },
+	matrix: { light: [214, 255, 224], ink: (_, t) => [mixRGB([0, 50, 18], [150, 255, 175], Math.pow(t, 1.4)), 1] },
 };
 
 export function initPortrait(canvas: HTMLCanvasElement, opts: { words?: string[] } = {}): Portrait {
@@ -151,21 +144,18 @@ export function initPortrait(canvas: HTMLCanvasElement, opts: { words?: string[]
 			if (ch === ' ') return;
 			const hex = data.colors[y].slice(x * 6, x * 6 + 6);
 			const rgb: RGB = [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
-			const tn = parseInt(data.tones[y][x], 16);
 			const cell: Cell = {
 				x,
 				y,
 				ch,
-				tn,
-				t: tn / 15,
+				bold: data.bold[y][x] === '1',
+				t: parseInt(data.tones[y][x], 16) / 15,
 				rgb,
 				word: '·',
 				occ: -1,
 				ink: rgb,
 				alpha: 1,
 				css: css(rgb),
-				restCss: css(rgb),
-				bg: '',
 				rx: 0,
 				ry: 0,
 				rw: 1,
@@ -281,8 +271,7 @@ export function initPortrait(canvas: HTMLCanvasElement, opts: { words?: string[]
 	// Blank until boot() runs, so the face appears when "fastfetch" is typed.
 	let booted = false;
 
-	// Layers, in canvas px: the style's backdrop, what lies under the glyphs
-	// (the inverse cells and their glow, or the gameboy pixels), and the
+	// Layers, in canvas px: the style's backdrop, the gameboy pixels, and the
 	// resting glyphs.
 	const back = document.createElement('canvas');
 	const under = document.createElement('canvas');
@@ -422,26 +411,21 @@ export function initPortrait(canvas: HTMLCanvasElement, opts: { words?: string[]
 			}
 			return;
 		}
-		for (const cell of cells) {
-			if (!cell.bg) continue;
-			u.fillStyle = cell.bg;
-			u.fillRect(cell.rx, cell.ry, cell.rw, cell.rh);
-		}
 	}
 
 	function paintRest(): void {
 		const g = rest.getContext('2d');
 		if (!g || style === 'gameboy') return;
 		setText(g);
-		for (const cell of cells) if (cell.tn < 12) glyphAt(g, cell, cell.ch, cell.restCss);
-		// Inverse cells: a bold letter, so it reads on the light cell.
+		// One pass per weight, so the font changes only once.
+		for (const cell of cells) if (!cell.bold) glyphAt(g, cell, cell.ch, cell.css);
 		g.font = fontBold;
-		for (const cell of cells) if (cell.tn >= 12) glyphAt(g, cell, cell.ch, cell.restCss);
+		for (const cell of cells) if (cell.bold) glyphAt(g, cell, cell.ch, cell.css);
 	}
 
 	function paintLayers(): void {
 		hasBack = style !== 'natural';
-		hasUnder = true;
+		hasUnder = style === 'gameboy';
 		// A layer the style does not use takes no memory.
 		for (const [layer, used] of [
 			[back, hasBack],
@@ -461,16 +445,6 @@ export function initPortrait(canvas: HTMLCanvasElement, opts: { words?: string[]
 		for (const cell of cells) {
 			[cell.ink, cell.alpha] = look.ink(cell.rgb, cell.t);
 			cell.css = css(cell.ink, cell.alpha);
-			cell.restCss = cell.css;
-			cell.bg = '';
-			if (cell.tn >= 12) {
-				// Inverse: a light cell, lighter for a lighter tone, and a dark
-				// letter in the same hue.
-				const a = INVERSE_BG[cell.tn - 12];
-				const lit = mixRGB(cell.ink, WHITE, 0.15 * (cell.tn - 11));
-				cell.bg = css(lit, a);
-				cell.restCss = css(mixRGB(look.base, lit, a * 0.28));
-			} else if (GLOW[cell.tn]) cell.bg = css(cell.ink, GLOW[cell.tn] * cell.alpha);
 		}
 		paintLayers();
 	}
@@ -487,8 +461,8 @@ export function initPortrait(canvas: HTMLCanvasElement, opts: { words?: string[]
 		canvas.height = Math.round(ch * rows);
 		canvas.style.width = `${W / dpr}px`;
 		canvas.style.height = `${canvas.height / dpr}px`;
-		// JetBrains Mono advances 0.6 em, so this size fills the cell width.
-		font = `${(cw / 0.6).toFixed(2)}px "JetBrains Mono", ui-monospace, monospace`;
+		// Source Code Pro advances 0.6 em, so this size fills the cell width.
+		font = `${(cw / 0.6).toFixed(2)}px ${FONT}`;
 		fontBold = `700 ${font}`;
 		for (const cell of cells) {
 			cell.rx = Math.round(cell.x * cw);
@@ -524,8 +498,7 @@ export function initPortrait(canvas: HTMLCanvasElement, opts: { words?: string[]
 			c.fillText(glyph, cell.rx + cell.rw / 2, cell.ry + cell.rh / 2);
 			return;
 		}
-		// On the dark ground, also in an inverse cell, so the lit glyph reads.
-		erase(cell, false);
+		erase(cell);
 		const fill = mix > 0 ? css(mixRGB(cell.ink, look.light, mix), cell.alpha + (1 - cell.alpha) * mix) : cell.css;
 		glyphAt(c, cell, glyph, fill);
 	}
@@ -559,9 +532,7 @@ export function initPortrait(canvas: HTMLCanvasElement, opts: { words?: string[]
 				if (settled >= 0) {
 					const x0 = Math.round(x * cw);
 					const w = Math.round((x + 1) * cw) - x0;
-					const h = rowTop(Math.min(rows, settled + 1));
-					blit(under, x0, 0, w, h);
-					blit(rest, x0, 0, w, h);
+					blit(rest, x0, 0, w, rowTop(Math.min(rows, settled + 1)));
 				}
 				for (const cell of list) {
 					if (cell.y <= settled) continue;
@@ -593,7 +564,6 @@ export function initPortrait(canvas: HTMLCanvasElement, opts: { words?: string[]
 				const ct = t - cell.t0;
 				if (ct < 0) continue;
 				if (ct >= DECODE_MS) blit(rest, cell.rx, cell.ry, cell.rw, cell.rh);
-				else if (cell.tn >= 12) glyphAt(c, cell, randomGlyph(), cell.restCss);
 				else glyphAt(c, cell, randomGlyph(), css(mixRGB(cell.ink, look.light, 0.6 * (1 - ct / DECODE_MS)), cell.alpha));
 			}
 		}
@@ -633,13 +603,8 @@ export function initPortrait(canvas: HTMLCanvasElement, opts: { words?: string[]
 			const dx = Math.round(3 * dpr);
 			c.clearRect(0, y0, W, h);
 			if (hasBack) blit(back, 0, y0, W, h);
-			blit(under, 0, y0, W - dx, h, dx);
-			if (style !== 'gameboy') {
-				for (const cell of rowCells[glitchRow]) {
-					const fill = cell.tn >= 12 ? cell.restCss : css(mixRGB(cell.ink, look.light, 0.5), cell.alpha);
-					glyphAt(c, cell, randomGlyph(), fill, dx);
-				}
-			}
+			if (style === 'gameboy') blit(under, 0, y0, W - dx, h, dx);
+			else for (const cell of rowCells[glitchRow]) glyphAt(c, cell, randomGlyph(), css(mixRGB(cell.ink, look.light, 0.5), cell.alpha), dx);
 		}
 
 		const blink = reduceMotion ? 0 : blinkAmount(now);
@@ -718,8 +683,12 @@ export function initPortrait(canvas: HTMLCanvasElement, opts: { words?: string[]
 					continue;
 				}
 				const [lid, lidA] = look.ink(cell.lid, cell.lidT);
-				erase(cell, false);
-				glyphAt(c, cell, blink > 0.45 ? '-' : glyph, css(mixRGB(cell.ink, lid, blink), cell.alpha + (lidA - cell.alpha) * blink));
+				const closed = blink > 0.45;
+				erase(cell);
+				// Half closed: the glyph keeps its weight. Closed: a lid line.
+				if (cell.bold && !closed) c.font = fontBold;
+				glyphAt(c, cell, closed ? '-' : glyph, css(mixRGB(cell.ink, lid, blink), cell.alpha + (lidA - cell.alpha) * blink));
+				c.font = font;
 				continue;
 			}
 
@@ -893,10 +862,15 @@ export function initPortrait(canvas: HTMLCanvasElement, opts: { words?: string[]
 		);
 	};
 	watchRatio();
-	void document.fonts?.ready.then(() => {
+	// Paint again when the font arrives. Until then the canvas uses the fallback.
+	const repaint = (): void => {
 		paintLayers();
 		draw(performance.now());
-	});
+	};
+	if (document.fonts) {
+		void Promise.all(['400', '700'].map((w) => document.fonts.load(`${w} 16px ${FONT}`))).then(repaint, () => {});
+		void document.fonts.ready.then(repaint);
+	}
 
 	applyStyle();
 	resize();
