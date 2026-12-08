@@ -30,6 +30,12 @@ export interface Award {
 
 export const certifications: Certification[] = [
 	{
+		name: 'Speaker: MCP Dev Summit Nairobi 2026',
+		org: 'Linux Foundation',
+		href: 'https://www.credly.com/badges/695b9c23-054b-4dc4-b164-7b88c8662b92',
+		image: { src: '/certs/mcp-dev-summit-speaker.webp', kind: 'badge' },
+	},
+	{
 		name: 'AI Engineer for Data Scientists Associate',
 		org: 'DataCamp',
 		href: 'https://www.datacamp.com/certificate/AEDS0010782540038',
@@ -81,6 +87,7 @@ export const certifications: Certification[] = [
 	{
 		name: 'Inclusive Open Source Community Orientation (LFC102)',
 		org: 'Linux Foundation',
+		href: 'https://www.credly.com/badges/5463a23a-0d68-4667-878b-771fb89689cb',
 		image: { src: '/certs/lf-lfc102.webp', kind: 'doc' },
 	},
 	{
