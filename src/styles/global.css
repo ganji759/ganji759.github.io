@@ -37,6 +37,9 @@
 
 	--wrap: 920px;
 	--gutter: 24px;
+	/* Small labels. Phones get 1px more, see the 520px query below. */
+	--fs-xs: 11px;
+	--fs-2xs: 10px;
 	--radius: 10px;
 	--ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 
@@ -106,6 +109,7 @@ html {
 
 body {
 	min-height: 100vh;
+	min-height: 100dvh;
 	background: var(--bg);
 	color: var(--fg);
 	font-family: var(--mono);
@@ -167,6 +171,9 @@ a {
 	max-width: var(--wrap);
 	margin-inline: auto;
 	padding-inline: var(--gutter);
+	/* Keep text clear of the notch on a phone in landscape. */
+	padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+	padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
 }
 
 .visually-hidden {
@@ -228,7 +235,7 @@ a:hover > .arrow,
 	padding: 1px 8px;
 	border: 1px solid var(--line-2);
 	border-radius: 999px;
-	font-size: 11px;
+	font-size: var(--fs-xs);
 	line-height: 1.7;
 	color: var(--muted);
 	white-space: nowrap;
@@ -317,7 +324,7 @@ kbd {
 	display: block;
 	margin-top: 8px;
 	font-family: var(--mono);
-	font-size: 11px;
+	font-size: var(--fs-xs);
 	font-style: normal;
 	letter-spacing: 0.02em;
 	color: var(--faint);
@@ -365,4 +372,11 @@ kbd {
 .reveal-on .reveal.in {
 	opacity: 1;
 	transform: none;
+}
+
+@media (max-width: 520px) {
+	:root {
+		--fs-xs: 12px;
+		--fs-2xs: 11px;
+	}
 }

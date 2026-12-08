@@ -16,6 +16,7 @@ import {
 	toast,
 } from './site';
 import { sound } from './sound';
+import { PORTRAIT_STYLES, type PortraitStyle } from './portrait';
 
 type Out = string | { html: string };
 
@@ -57,8 +58,12 @@ function goTo(id: string): boolean {
 }
 
 export interface TerminalHooks {
-	reboot: () => void;
+	/** Run fastfetch again, in a portrait style (natural when left out). */
+	reboot: (style?: PortraitStyle) => void;
 }
+
+const isStyle = (s: string): s is PortraitStyle => (PORTRAIT_STYLES as readonly string[]).includes(s);
+const STYLE_LIST = `${PORTRAIT_STYLES.slice(0, -1).join(', ')} or ${PORTRAIT_STYLES[PORTRAIT_STYLES.length - 1]}`;
 
 export function initTerminal(form: HTMLFormElement, input: HTMLInputElement, log: HTMLElement, hooks: TerminalHooks) {
 	const history: string[] = [];
@@ -205,7 +210,30 @@ export function initTerminal(form: HTMLFormElement, input: HTMLInputElement, log
 				return ['!!!'];
 			},
 		},
-		fastfetch: { desc: 'run it again', run: () => (hooks.reboot(), []) },
+		fastfetch: {
+			desc: 'run it again. try --style matrix',
+			args: ['--style', ...PORTRAIT_STYLES],
+			run: (args) => {
+				// fastfetch [--style NAME | --style=NAME]
+				let style: string | undefined;
+				for (let i = 0; i < args.length; i++) {
+					const a = args[i];
+					if (a === '--style' || a === '-s') style = args[++i] ?? '';
+					else if (a.startsWith('--style=')) style = a.slice(8);
+					else return [`fastfetch: unknown option ${a}. usage: fastfetch [--style ${PORTRAIT_STYLES.join('|')}]`];
+				}
+				if (style === undefined) return (hooks.reboot(), []);
+				if (!isStyle(style)) return [`fastfetch: pick a style: ${STYLE_LIST}`];
+				hooks.reboot(style);
+				return [];
+			},
+		},
+		style: {
+			desc: 'same as fastfetch --style',
+			hidden: true,
+			args: [...PORTRAIT_STYLES],
+			run: (args) => (args[0] ? commands.fastfetch.run(['--style', args[0]]) : [`style: pick one of ${STYLE_LIST}`]),
+		},
 		neofetch: { desc: 'same as fastfetch', hidden: true, run: () => (hooks.reboot(), ['neofetch is archived. fastfetch it is.']) },
 		date: {
 			desc: 'time in kampala',

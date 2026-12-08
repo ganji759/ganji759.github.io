@@ -2,6 +2,7 @@
 import { siGithub, siX } from 'simple-icons';
 import { person, links, fetchFields, buildsRotation } from '../data/profile';
 import portrait from '../data/portrait.json';
+import { portraitWords } from '../data/skills';
 
 const ACCENTS = ['green', 'mint', 'emerald', 'lime', 'sage', 'forest'];
 
@@ -79,7 +80,11 @@ const socials = [
 
 			<div class="ff" id="ff">
 				<div class="ff-art">
-					<canvas id="portrait" role="img" aria-label={`ASCII-art portrait of ${person.name}. Move the mouse over it, or click it.`}
+					<canvas
+						id="portrait"
+						role="img"
+						aria-label={`ASCII-art portrait of ${person.name}, made of skills. Hover or tap it to read them.`}
+						data-words={portraitWords.join(' ')}
 					></canvas>
 					<pre class="ff-fallback" aria-hidden="true">{portrait.lines.join('\n')}</pre>
 				</div>
@@ -93,7 +98,7 @@ const socials = [
 								f === null ? (
 									<div class="ff-gap" aria-hidden="true" style={`--i:${i}`} />
 								) : (
-									<div class:list={['ff-row', { cont: f.cont }]} style={`--i:${i}`}>
+									<div class:list={['ff-row', { cont: f.cont, minor: f.minor }]} style={`--i:${i}`}>
 										<dt>{f.label}</dt>
 										<dd>
 											{f.href ? (
@@ -158,7 +163,7 @@ const socials = [
 </div>
 
 <script>
-	import { initPortrait } from '../scripts/portrait';
+	import { initPortrait, type PortraitStyle } from '../scripts/portrait';
 	import { initTerminal } from '../scripts/terminal';
 	import { registerTerminal } from '../scripts/site';
 
@@ -166,7 +171,7 @@ const socials = [
 	const canvas = document.getElementById('portrait') as HTMLCanvasElement | null;
 	const ff = document.getElementById('ff');
 	const cmd = document.getElementById('ff-cmd');
-	const portrait = canvas ? initPortrait(canvas) : null;
+	const portrait = canvas ? initPortrait(canvas, { words: canvas.dataset.words?.split(' ') }) : null;
 	if (portrait) canvas?.parentElement?.classList.add('live');
 	ff?.classList.add('anim');
 
@@ -203,6 +208,25 @@ const socials = [
 		let p0: Pt, p1: Pt, p2: Pt, p3: Pt, tx: number, ty: number, rot: number;
 
 		const leftRoom = n.left - H.left;
+		const role = document.querySelector<HTMLElement>('.intro .role');
+		// The right edge of the text itself. The block boxes span the full
+		// width, so measure their contents.
+		// Skip the screen-reader text: it sits off to the side.
+		const inkRight = (el: Element | null | undefined): number => {
+			if (!el) return 0;
+			let right = 0;
+			for (const node of el.childNodes) {
+				if (node instanceof Element && node.classList.contains('visually-hidden')) continue;
+				const r = document.createRange();
+				r.selectNode(node);
+				right = Math.max(right, r.getBoundingClientRect().right);
+			}
+			return right;
+		};
+		const icons = [...(socials?.querySelectorAll<HTMLElement>('.social') ?? [])].filter((e) => e.offsetWidth > 0);
+		const iconsRight = Math.max(0, ...icons.map((e) => e.getBoundingClientRect().right));
+		const textRight = Math.max(n.right, inkRight(role), inkRight(lede), iconsRight);
+		const s = icons.length ? icons[0].getBoundingClientRect() : null;
 		if (leftRoom >= tw + 130) {
 			// Wide: out into the left margin, back in to the face.
 			const bulge = Math.min(140, leftRoom - tw - 40);
@@ -214,6 +238,17 @@ const socials = [
 			tx = mid[0] - tw - 18;
 			ty = mid[1] - th / 2;
 			rot = -12;
+		} else if (s && H.right - textRight < 64) {
+			// Phone: no free lane right of the text, so a long arrow would cross
+			// it. The label sits next to the social icons and a short arrow
+			// curls down into the terminal.
+			tx = iconsRight - H.left + 22;
+			ty = s.top - H.top + (s.height - th) / 2 - 2;
+			rot = -6;
+			p0 = [tx + tw + 6, ty + th * 0.6];
+			p3 = [tx + tw * 0.5, t.top - H.top - 6];
+			p1 = [Math.min(H.width - 6, p0[0] + 30), p0[1] + 8];
+			p2 = [Math.min(H.width - 10, p3[0] + 44), p3[1] - 24];
 		} else {
 			// Narrow: down the right side, then left to the top of the terminal.
 			const block = Math.max(lede?.getBoundingClientRect().right ?? 0, socials?.getBoundingClientRect().right ?? 0);
@@ -266,21 +301,26 @@ const socials = [
 		void document.fonts?.ready.then(() => layoutHire());
 	}
 
-	// Type "fastfetch", then boot the portrait and reveal the info rows.
+	// Type "fastfetch" (with its --style, if any), then boot the portrait in
+	// that style and reveal the info rows. No style means natural.
 	let typing = 0;
-	function runFastfetch(): void {
+	function runFastfetch(style: PortraitStyle = 'natural'): void {
 		if (!cmd || !ff) return;
 		clearInterval(typing);
 		ff.classList.remove('booted');
 		void ff.offsetWidth; // restart the row animations
-		if (reduce) {
-			cmd.textContent = 'fastfetch';
+		const word = style === 'natural' ? 'fastfetch' : `fastfetch --style ${style}`;
+		const start = (): void => {
 			ff.classList.add('booted');
+			portrait?.setStyle(style);
 			portrait?.boot();
+		};
+		if (reduce) {
+			cmd.textContent = word;
+			start();
 			showHire(0);
 			return;
 		}
-		const word = 'fastfetch';
 		let i = 0;
 		cmd.textContent = '';
 		typing = window.setInterval(() => {
@@ -288,8 +328,7 @@ const socials = [
 			if (i >= word.length) {
 				clearInterval(typing);
 				setTimeout(() => {
-					ff.classList.add('booted');
-					portrait?.boot();
+					start();
 					showHire(900);
 				}, 180);
 			}
@@ -300,7 +339,7 @@ const socials = [
 	const input = document.getElementById('t-in') as HTMLInputElement | null;
 	const log = document.getElementById('t-log');
 	if (form && input && log) {
-		const term = initTerminal(form, input, log, { reboot: runFastfetch });
+		const term = initTerminal(form, input, log, { reboot: (style) => runFastfetch(style) });
 		registerTerminal(() => term.focus());
 		// A click anywhere on the terminal body (not on a link or the art) focuses the prompt.
 		document.getElementById('term-body')?.addEventListener('click', (e) => {
@@ -314,7 +353,7 @@ const socials = [
 	const fontReady = document.fonts
 		? Promise.race([document.fonts.load('12px "JetBrains Mono"'), new Promise((r) => setTimeout(r, 1200))])
 		: Promise.resolve();
-	void fontReady.then(() => setTimeout(runFastfetch, 250));
+	void fontReady.then(() => setTimeout(() => runFastfetch(), 250));
 
 	// "I build ___": cycle the phrases with a short scramble.
 	const rot = document.querySelector<HTMLElement>('.rotator');
@@ -663,7 +702,7 @@ const socials = [
 
 	.term-hint {
 		justify-self: end;
-		font-size: 11px;
+		font-size: var(--fs-xs);
 	}
 
 	.term-body {
@@ -708,8 +747,8 @@ const socials = [
 	.ff-fallback {
 		margin: 0;
 		font-family: var(--mono);
-		font-size: 9px;
-		line-height: 11.16px;
+		font-size: 11px;
+		line-height: 13.64px;
 		color: var(--muted);
 		overflow: hidden;
 	}
@@ -830,7 +869,7 @@ const socials = [
 
 	.ff-hint {
 		margin-top: 12px;
-		font-size: 11px;
+		font-size: var(--fs-xs);
 		color: var(--faint);
 	}
 
@@ -980,10 +1019,56 @@ const socials = [
 			padding: 14px 14px 16px;
 		}
 		.term {
-			font-size: 11.5px;
+			font-size: 12px;
 		}
 		.ff-row {
 			grid-template-columns: 11.5ch 1fr;
+		}
+		/* The title goes right, so it cannot touch the dots. */
+		.term-bar {
+			grid-template-columns: auto minmax(0, 1fr);
+			gap: 12px;
+		}
+		.term-title {
+			justify-self: end;
+			max-width: 100%;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		/* A smaller portrait and fewer rows keep the hero near one screen. */
+		.ff-art {
+			max-width: 236px;
+		}
+		.ff-fallback {
+			font-size: 8px;
+			line-height: 9.92px;
+		}
+		.ff-row.minor {
+			display: none;
+		}
+	}
+
+	/* Touch screens: bigger targets for fingers. */
+	@media (pointer: coarse) {
+		.ff-link {
+			position: relative;
+		}
+		.ff-link::after {
+			content: '';
+			position: absolute;
+			inset: -4px -6px;
+		}
+		.sw {
+			height: 26px;
+		}
+	}
+
+	/* iPhone and iPad only: Safari zooms into a text box with text under
+	   16px. */
+	@supports (-webkit-touch-callout: none) {
+		.t-prompt input {
+			font-size: 16px;
 		}
 	}
 </style>

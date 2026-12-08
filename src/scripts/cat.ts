@@ -448,6 +448,8 @@ export function initCat(opts: { onPet?: () => void } = {}): CatController {
 		nekoPosX = Math.min(Math.max(16, nekoPosX), vw() - 16);
 		nekoPosY = Math.min(Math.max(16, nekoPosY), vh() - 16);
 		place();
+		// The hero portrait (portrait.ts) leaves paw prints where the cat walks.
+		window.dispatchEvent(new CustomEvent('cat:step', { detail: { x: nekoPosX, y: nekoPosY } }));
 
 		if (mode === 'zoomies') {
 			const rx = Math.max(40, vw() / 2 - 56);

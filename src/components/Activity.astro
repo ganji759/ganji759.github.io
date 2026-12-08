@@ -462,6 +462,7 @@ const shortDay = (iso: string) => fmtDay(iso).replace(/ \d{4}$/, '');
 		border-left: 1px solid var(--line);
 	}
 
+	/* Fixed 11px: at 12px "total contributions" breaks onto 2 lines on phones. */
 	.stats dt {
 		font-size: 11px;
 		color: var(--faint);
@@ -483,7 +484,7 @@ const shortDay = (iso: string) => fmtDay(iso).replace(/ \d{4}$/, '');
 	}
 
 	.stats small {
-		font-size: 11px;
+		font-size: var(--fs-xs);
 		color: var(--muted);
 	}
 
@@ -510,7 +511,7 @@ const shortDay = (iso: string) => fmtDay(iso).replace(/ \d{4}$/, '');
 		display: grid;
 		grid-template-columns: repeat(var(--weeks), var(--cell));
 		column-gap: var(--gap);
-		font-size: 10px;
+		font-size: var(--fs-2xs);
 		color: var(--faint);
 	}
 
@@ -522,7 +523,7 @@ const shortDay = (iso: string) => fmtDay(iso).replace(/ \d{4}$/, '');
 		display: grid;
 		grid-template-rows: repeat(7, var(--cell));
 		row-gap: var(--gap);
-		font-size: 10px;
+		font-size: var(--fs-2xs);
 		line-height: var(--cell);
 		color: var(--faint);
 	}
@@ -622,7 +623,7 @@ const shortDay = (iso: string) => fmtDay(iso).replace(/ \d{4}$/, '');
 		justify-content: center;
 		gap: 8px;
 		margin-top: 10px;
-		font-size: 11px;
+		font-size: var(--fs-xs);
 		color: var(--faint);
 	}
 
@@ -654,7 +655,7 @@ const shortDay = (iso: string) => fmtDay(iso).replace(/ \d{4}$/, '');
 		border-radius: 10px;
 		background: var(--fg);
 		color: var(--bg);
-		font-size: 11px;
+		font-size: var(--fs-xs);
 		line-height: 1.5;
 		white-space: nowrap;
 		pointer-events: none;
@@ -686,7 +687,7 @@ const shortDay = (iso: string) => fmtDay(iso).replace(/ \d{4}$/, '');
 	}
 
 	.label {
-		font-size: 11px;
+		font-size: var(--fs-xs);
 		color: var(--faint);
 	}
 
@@ -715,7 +716,7 @@ const shortDay = (iso: string) => fmtDay(iso).replace(/ \d{4}$/, '');
 
 	.events :global(.when) {
 		display: block;
-		font-size: 11px;
+		font-size: var(--fs-xs);
 		color: var(--faint);
 	}
 
@@ -737,13 +738,13 @@ const shortDay = (iso: string) => fmtDay(iso).replace(/ \d{4}$/, '');
 	}
 
 	.nums span {
-		font-size: 11px;
+		font-size: var(--fs-xs);
 		color: var(--muted);
 	}
 
 	.note {
 		margin-top: 10px;
-		font-size: 11px;
+		font-size: var(--fs-xs);
 	}
 
 	.faint {

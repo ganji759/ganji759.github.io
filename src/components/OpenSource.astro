@@ -26,7 +26,7 @@ const projects = [...new Set(openSource.map((c) => c.project))];
 							merged
 						</span>
 						<span class="where">
-							<span class="repo">{c.repo}</span>
+							<span class="repo"><span class="owner">{c.repo.split('/')[0]}/</span>{c.repo.split('/')[1]}</span>
 							<span class="num">#{c.pr}</span>
 						</span>
 						<span class="title">{c.title}</span>
@@ -73,7 +73,7 @@ const projects = [...new Set(openSource.map((c) => c.project))];
 		padding: 1px 8px;
 		border: 1px solid color-mix(in srgb, var(--green) 40%, transparent);
 		border-radius: 999px;
-		font-size: 11px;
+		font-size: var(--fs-xs);
 		color: var(--green);
 	}
 
@@ -101,7 +101,7 @@ const projects = [...new Set(openSource.map((c) => c.project))];
 	.when {
 		grid-column: 3;
 		grid-row: 1;
-		font-size: 11px;
+		font-size: var(--fs-xs);
 		color: var(--faint);
 		white-space: nowrap;
 	}
@@ -118,6 +118,14 @@ const projects = [...new Set(openSource.map((c) => c.project))];
 	@media (max-width: 520px) {
 		.title {
 			grid-column: 1 / -1;
+		}
+		/* Phones: "executorch", not "pytorch/executorch", so the name fits. */
+		.owner,
+		.when .arrow {
+			display: none;
+		}
+		.pr {
+			column-gap: 10px;
 		}
 	}
 </style>

@@ -421,7 +421,7 @@ const counts = Object.fromEntries(projectKinds.map((k) => [k.id, projects.filter
 		align-items: center;
 		justify-content: space-between;
 		gap: 10px;
-		font-size: 11px;
+		font-size: var(--fs-xs);
 		color: var(--f-ink-2);
 	}
 
@@ -559,6 +559,8 @@ const counts = Object.fromEntries(projectKinds.map((k) => [k.id, projects.filter
 		margin: auto;
 		width: min(760px, calc(100vw - 32px));
 		max-height: calc(100vh - 48px);
+		/* dvh leaves out the Safari bars on a phone. */
+		max-height: calc(100dvh - 48px);
 		padding: 0;
 		border: 1px solid var(--line-2);
 		border-radius: 14px;
@@ -713,9 +715,34 @@ const counts = Object.fromEntries(projectKinds.map((k) => [k.id, projects.filter
 		stroke-linecap: round;
 	}
 
+	/* Phones: two small folders per row. The folder shows the name and
+	   status. The dialog holds the rest. */
 	@media (max-width: 640px) {
 		.folders {
-			grid-template-columns: 1fr;
+			gap: 26px 14px;
+		}
+		.f-front {
+			height: 44%;
+			gap: 2px;
+			padding: 7px 10px;
+			border-radius: 8px 8px 12px 12px;
+		}
+		.f-title {
+			font-size: 18px;
+		}
+		.f-star {
+			font-size: 10px;
+		}
+		.f-metric {
+			display: none;
+		}
+		.tagline {
+			margin-top: 10px;
+			font-size: 12px;
+			line-height: 1.5;
+		}
+		.foot {
+			display: none;
 		}
 		.dlg-body {
 			padding: 18px 18px 22px;

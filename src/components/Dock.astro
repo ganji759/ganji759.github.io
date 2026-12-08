@@ -105,7 +105,8 @@ const sections = [
 	.dock {
 		position: fixed;
 		left: 50%;
-		bottom: 20px;
+		/* Stay above the iPhone home bar. */
+		bottom: calc(20px + env(safe-area-inset-bottom, 0px));
 		z-index: 80;
 		display: flex;
 		align-items: center;
@@ -207,7 +208,7 @@ const sections = [
 		border-radius: 6px;
 		background: var(--bg-2);
 		color: var(--fg);
-		font-size: 11px;
+		font-size: var(--fs-xs);
 		line-height: 1.7;
 		white-space: nowrap;
 		opacity: 0;
@@ -220,7 +221,7 @@ const sections = [
 
 	.dock-tip kbd {
 		margin-left: 4px;
-		font-size: 10px;
+		font-size: var(--fs-2xs);
 	}
 
 	.dock-item:hover .dock-tip,
@@ -241,7 +242,7 @@ const sections = [
 
 	@media (max-width: 440px) {
 		.dock {
-			bottom: 12px;
+			bottom: calc(12px + env(safe-area-inset-bottom, 0px));
 			gap: 2px;
 			padding: 4px;
 		}

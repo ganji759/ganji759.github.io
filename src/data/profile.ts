@@ -39,6 +39,8 @@ export interface FetchField {
 	href?: string;
 	/** A continuation row: dimmer, no label. */
 	cont?: boolean;
+	/** Hidden on phones, to keep the hero short. */
+	minor?: boolean;
 }
 
 export const fetchFields: (FetchField | null)[] = [
@@ -54,9 +56,9 @@ export const fetchFields: (FetchField | null)[] = [
 	{ label: 'Languages', value: 'Python · TypeScript · C/C++ · Go · SQL' },
 	{ label: 'ML', value: 'PyTorch · Transformers · vLLM · LoRA/QLoRA' },
 	{ label: '', value: 'RAG · MCP · NVIDIA Triton', cont: true },
-	{ label: 'Edge', value: 'ExecuTorch · OpenVINO · Qualcomm · TensorRT' },
-	{ label: 'Cloud', value: 'Docker · Kubernetes · GCP · AWS · Azure' },
-	{ label: 'Data', value: 'MongoDB · PostgreSQL · Azure Blob' },
+	{ label: 'Edge', value: 'ExecuTorch · OpenVINO · Qualcomm · TensorRT', minor: true },
+	{ label: 'Cloud', value: 'Docker · Kubernetes · GCP · AWS · Azure', minor: true },
+	{ label: 'Data', value: 'MongoDB · PostgreSQL · Azure Blob', minor: true },
 	null,
 	{ label: 'Projects', value: 'Shamba AI · HERON · Hodari', href: '#projects' },
 	{ label: 'Open source', value: 'PyTorch ExecuTorch · Meshery (CNCF)', href: '#opensource' },
@@ -69,15 +71,23 @@ export const fetchFields: (FetchField | null)[] = [
 
 /** Short and long bio. Bold spans are marked with **double stars**. */
 export const bio = {
+	// One title first (machine learning engineer), then the proof. AI
+	// engineering, software engineering and data science show as the work
+	// around the model. Mechanical engineering is the background story.
 	short: [
-		"hi, i'm pacifique, an **ai/ml engineer** in kampala. i trained as a **mechanical engineer** first, so i build ml systems the way you service a machine: **instrument it, measure it, then ship it**.",
-		'i train, optimize and deploy models end to end, from **edge hardware** to **cloud pipelines** and **llm agents**. i am a **pytorch ambassador** and i contribute to **executorch** and **meshery**.',
+		"hi, i'm pacifique, a **machine learning engineer**. i train models, make them small and fast, and ship them to real devices: phones, edge chips and the cloud.",
+		'i also do the **ai engineering** and the **software engineering** around the model: fine-tuned llms, multi-agent apps with mcp, data pipelines, apis and web apps.',
+		'my background is in **mechanical engineering**, and i combine it with what i learn in ml. i am a **pytorch ambassador** and i contribute to **executorch** and **meshery**.',
+		'in my free time i like gaming, basketball and swimming.',
 	],
 	long: [
-		"I'm Pacifique Mugisho, an **AI/ML engineer** based in Kampala. I trained as a **mechanical engineer** first. At a copper mine in the DR Congo I ran predictive maintenance on **Caterpillar and Epiroc** fleets, and later I diagnosed diesel engines and hydraulics as a **Caterpillar** service technician: the machines most ML engineers only ever see in a simulation.",
-		"That's where the habits came from: **instrument the system before you claim anything about it**, measure the result, don't ship what you haven't validated.",
-		'Now I train, optimize and deploy ML models end to end: from **edge hardware** (ExecuTorch, OpenVINO, Qualcomm) to **cloud data pipelines** and **LLM agents**, with **fine-tuned LLMs** for African languages along the way.',
-		"Most recently I was an **AI/ML Engineer Intern at Neotex**, where I put vision-language models on smart livestock collars. I'm a **PyTorch Ambassador**, I contribute to **ExecuTorch** and **Meshery**, and I lead the technical program of **Deep Learning IndabaX DRC**.",
+		"I'm Pacifique Mugisho, a **machine learning engineer**. I take a model from a notebook to a real device: I train it, make it small and fast, and ship it.",
+		'Most of my work is **edge AI**. At **Neotex** I built embedded AI for smart livestock collars with OpenVINO and Qualcomm. My crop-health app, **Shamba AI**, runs a 2.7 MB model fully offline with ExecuTorch, at 87.8% accuracy. The **data science** comes first: I built satellite and weather pipelines, and a synthetic-data pipeline that raised usable data from 60% to 90%.',
+		'On the **AI engineering** side, I fine-tune LLMs for African languages with LoRA and QLoRA, and I build multi-agent systems with RAG and MCP.',
+		"I'm also a **software engineer**. I write the APIs, containers and web apps around the models, such as **HERON**, an AI hiring platform, and **Hodari**, a multi-agent tourist assistant. I contribute to open source too: **ExecuTorch** and **Meshery**.",
+		'My background is in **mechanical engineering**. At a copper mine in the DR Congo I ran predictive maintenance on **Caterpillar and Epiroc** fleets, and later I worked on diesel engines and hydraulics as a **Caterpillar** service technician. I combine that experience with what I learn in ML, so I am at home with machines and sensors, not only with code.',
+		"I'm a **PyTorch Ambassador**, and I lead the technical program of **Deep Learning IndabaX DRC**.",
+		'In my free time I like gaming, basketball and swimming.',
 	],
 };
 
