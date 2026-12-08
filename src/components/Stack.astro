@@ -1,0 +1,96 @@
+---
+import Section from './Section.astro';
+import { primarySkillGroups, foundationSkillGroups } from '../data/skills';
+
+const groups = [
+	...primarySkillGroups.map((g) => ({ ...g, base: false })),
+	...foundationSkillGroups.map((g) => ({ ...g, base: true })),
+];
+const total = groups.reduce((n, g) => n + g.tags.length, 0);
+---
+
+<Section id="stack" title="stack" count={`${total} tools`}>
+	<dl class="stack">
+		{
+			groups.map((g) => (
+				<div class:list={['row', { base: g.base }]}>
+					<dt>{g.label.toLowerCase()}</dt>
+					<dd>
+						{g.tags.map((t, i) => (
+							<>
+								<span class="item">{t}</span>
+								{i < g.tags.length - 1 && <span class="sep"> · </span>}
+							</>
+						))}
+					</dd>
+				</div>
+			))
+		}
+	</dl>
+	<p class="foot">the last two rows are the mechanical-engineering foundation.</p>
+</Section>
+
+<style>
+	.stack {
+		margin: 0;
+	}
+
+	.row {
+		display: grid;
+		grid-template-columns: 15ch 1fr;
+		gap: 16px;
+		padding: 9px 0;
+		border-top: 1px dashed var(--line);
+	}
+
+	.row:first-child {
+		border-top: 0;
+		padding-top: 0;
+	}
+
+	dt {
+		font-size: 12px;
+		color: var(--faint);
+		padding-top: 2px;
+	}
+
+	.row.base dt::after {
+		content: ' ⚙';
+		color: var(--muted);
+	}
+
+	dd {
+		margin: 0;
+		color: var(--muted);
+		line-height: 1.85;
+	}
+
+	.item {
+		display: inline-block;
+		transition:
+			color 0.15s ease,
+			transform 0.15s var(--ease);
+	}
+
+	.item:hover {
+		color: var(--accent);
+		transform: translateY(-2px);
+	}
+
+	.sep {
+		color: var(--line-2);
+	}
+
+	.foot {
+		margin-top: 12px;
+		font-size: 12px;
+		color: var(--faint);
+	}
+
+	@media (max-width: 560px) {
+		.row {
+			grid-template-columns: 1fr;
+			gap: 2px;
+		}
+	}
+</style>

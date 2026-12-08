@@ -1,7 +1,7 @@
 // Skill group data: single source of truth for the tag lists rendered by the
-// skills workspace (see room.ts / SkillsRoom.astro).
-// Moved verbatim from the old Skills.astro so the tag lists are defined once
-// and never re-typed by hand.
+// stack section (see Stack.astro).
+// Groups follow the resume's SKILLS block (Dec 2026), plus tools the
+// projects on this page use.
 
 export interface SkillGroup {
 	label: string;
@@ -10,56 +10,36 @@ export interface SkillGroup {
 
 export const primarySkillGroups: SkillGroup[] = [
 	{
-		label: 'AI / ML',
-		tags: [
-			'PyTorch',
-			'Physics-Informed ML',
-			'LangGraph',
-			'LangChain',
-			'Google ADK',
-			'Computer Vision',
-			'OpenCV',
-			'YOLO',
-			'MobileNetV2',
-			'NLP',
-			'Transformers',
-			'Embeddings',
-			'RAG',
-			'Atlas Vector Search',
-			'vLLM',
-			'Hugging Face',
-			'Ollama',
-			'LLM Fine-tuning',
-			'Gemini API',
-		],
-	},
-	{
 		label: 'Languages',
-		tags: ['Python', 'JavaScript', 'MATLAB', 'C/C++', 'CSS'],
+		tags: ['Python', 'JavaScript', 'TypeScript', 'C/C++', 'Go', 'SQL', 'MATLAB'],
 	},
 	{
-		label: 'Frameworks',
-		tags: ['FastAPI', 'React', 'Node.js', 'Next.js', 'Langfuse', 'Prefect'],
+		label: 'ML / DL',
+		tags: ['PyTorch', 'Hugging Face Transformers', 'Vision Transformers', 'Physical AI', 'Physics-Informed ML'],
 	},
 	{
-		label: 'Cloud & DevOps',
-		tags: [
-			'Docker',
-			'AWS',
-			'Google Cloud',
-			'Google Cloud Run',
-			'Azure',
-			'Azure Blob Storage',
-			'Kubernetes',
-			'Linux',
-			'Git/GitHub',
-			'CI/CD',
-			'REST APIs',
-		],
+		label: 'LLMs & GenAI',
+		tags: ['LoRA', 'QLoRA', 'RAG', 'AI agents', 'MCP', 'vLLM', 'NVIDIA Triton', 'Google ADK', 'LangGraph', 'Gemini API', 'Diffusion models'],
+	},
+	{
+		label: 'Computer vision',
+		tags: ['OpenCV', 'YOLO', 'VLMs', 'Geospatial AI', 'Sentinel-2', 'QGIS'],
+	},
+	{
+		label: 'Edge AI',
+		tags: ['ExecuTorch', 'TensorRT', 'OpenVINO', 'Qualcomm', 'Quantization', 'Pruning', 'On-device inference'],
+	},
+	{
+		label: 'MLOps & cloud',
+		tags: ['Docker', 'Kubernetes', 'Google Cloud', 'AWS', 'Azure', 'CI/CD', 'Git', 'Linux', 'Prefect', 'Terraform'],
+	},
+	{
+		label: 'Backend & web',
+		tags: ['FastAPI', 'Flask', 'Node.js', 'Express', 'React', 'Next.js', 'REST APIs'],
 	},
 	{
 		label: 'Databases',
-		tags: ['MongoDB', 'PostgreSQL', 'PostGIS', 'Redis'],
+		tags: ['MongoDB', 'PostgreSQL', 'PostGIS', 'MySQL', 'Redis', 'Atlas Vector Search'],
 	},
 ];
 

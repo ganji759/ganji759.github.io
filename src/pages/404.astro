@@ -1,134 +1,99 @@
 ---
 import Layout from '../layouts/Layout.astro';
-
 // GitHub Pages serves this file (built to /404.html) for any unmatched path.
-// The nav in Layout uses bare in-page anchors (#about, #projects, ...) that only
-// resolve on the home page, so recovery links here point at absolute paths.
+// Recovery links point at absolute paths, since in-page anchors only work on /.
 const quickLinks = [
-	{ label: 'Projects', href: '/#projects' },
-	{ label: 'Experience', href: '/#experience' },
-	{ label: 'Research', href: '/#research' },
-	{ label: 'Contact', href: '/#contact' },
+	{ label: 'projects', href: '/#projects' },
+	{ label: 'experience', href: '/#experience' },
+	{ label: 'research', href: '/#research' },
+	{ label: 'contact', href: '/#contact' },
 ];
 ---
 
 <Layout
 	title="Page not found | Pacifique Mugisho"
 	description="That page could not be found. Head back to Pacifique Mugisho's portfolio."
+	dock={false}
 >
-	<section class="notfound container">
-		<p class="mono notfound-eyebrow">404 / Signal lost</p>
-		<h1 class="notfound-headline">This page is off the map.</h1>
-		<p class="notfound-copy">
-			The link may be broken or the page may have moved. Everything lives on a single
-			page — head back to the start and pick up the trail from there.
+	<section class="nf wrap">
+		<p class="cmd">
+			<span class="u">kwaba@fedora</span><span class="d">:</span><span class="p">~</span><span class="d">$</span> cat this-page
 		</p>
-
-		<div class="notfound-cta">
-			<a class="btn-primary mono" href="/">Back to home</a>
-		</div>
-
-		<ul role="list" class="notfound-links">
+		<p class="err">cat: this-page: No such file or directory</p>
+		<pre class="art" aria-hidden="true">{`   /\\_/\\
+  ( o.o )   *knocks page off the table*
+   > ^ <`}</pre>
+		<h1 class="serif">404. The cat got to this page first.</h1>
+		<p class="copy">The link may be broken, or the page may have moved. Everything lives on one page.</p>
+		<p class="links">
+			<a class="link home" href="/">cd ~ <span class="arrow">↗</span></a>
 			{
-				quickLinks.map((link) => (
-					<li>
-						<a class="mono notfound-link" href={link.href}>
-							{link.label}
-						</a>
-					</li>
+				quickLinks.map((l) => (
+					<a class="link" href={l.href}>
+						{l.label}
+					</a>
 				))
 			}
-		</ul>
+		</p>
 	</section>
 </Layout>
 
 <style>
-	.notfound {
-		min-height: 60vh;
-		display: flex;
-		flex-direction: column;
-		justify-content: center;
-		padding-block: var(--space-7);
+	.nf {
+		padding-top: 18vh;
+		max-width: 720px;
 	}
 
-	.notfound-eyebrow {
-		margin-block-end: var(--space-3);
+	.cmd {
+		font-size: 13px;
 	}
 
-	.notfound-headline {
-		max-width: 18ch;
-		margin-block-end: var(--space-3);
+	.u {
+		color: var(--green);
+		font-weight: 600;
 	}
 
-	.notfound-copy {
-		max-width: 56ch;
-		color: var(--color-text-muted);
-		margin-block-end: var(--space-5);
+	.p {
+		color: var(--green-2);
+		font-weight: 600;
 	}
 
-	.notfound-cta {
-		margin-block-end: var(--space-5);
+	.d {
+		color: var(--muted);
 	}
 
-	/* Matches the site's canonical primary-button treatment (see Hero/Contact). */
-	.btn-primary {
-		display: inline-flex;
-		align-items: center;
-		border: 1px solid var(--color-accent);
-		border-radius: var(--radius);
-		padding: 12px 22px;
-		font-size: 0.8rem;
-		color: var(--color-background);
-		background-color: var(--color-accent);
-		transition:
-			background-color var(--transition-fast),
-			border-color var(--transition-fast),
-			transform var(--transition-fast);
+	.err {
+		font-size: 13px;
+		color: var(--fg);
 	}
 
-	:root[data-theme='light'] .btn-primary {
-		background-color: var(--color-accent-small);
-		border-color: var(--color-accent-small);
+	.art {
+		margin: 28px 0;
+		font-family: var(--mono);
+		font-size: 14px;
+		line-height: 1.3;
+		color: var(--accent);
 	}
 
-	.btn-primary:hover,
-	.btn-primary:focus-visible {
-		background-color: var(--color-accent-small);
-		border-color: var(--color-accent-small);
-		transform: translateY(-1px);
+	h1 {
+		font-size: clamp(34px, 6vw, 52px);
+		font-style: italic;
+		line-height: 1.05;
 	}
 
-	.btn-primary:focus-visible {
-		outline: 2px solid var(--color-accent);
-		outline-offset: 2px;
+	.copy {
+		margin-top: 14px;
+		color: var(--muted);
 	}
 
-	.notfound-links {
+	.links {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-4);
-		padding-block-start: var(--space-4);
-		border-top: 1px solid var(--color-border);
+		gap: 10px 20px;
+		margin-top: 26px;
 	}
 
-	.notfound-link {
-		font-size: 0.8rem;
-		color: var(--color-text-muted);
-		border-bottom: 1px solid transparent;
-		padding-block-end: 2px;
-		transition:
-			color var(--transition-fast),
-			border-color var(--transition-fast);
-	}
-
-	.notfound-link:hover,
-	.notfound-link:focus-visible {
-		color: var(--color-accent-small);
-		border-color: var(--color-accent);
-	}
-
-	.notfound-link:focus-visible {
-		outline: 2px solid var(--color-accent);
-		outline-offset: 2px;
+	.home {
+		color: var(--accent);
 	}
 </style>

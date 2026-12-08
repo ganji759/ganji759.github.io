@@ -1,0 +1,777 @@
+---
+// GitHub activity, in the style the owner picked from mohanx.in: a row of big
+// numbers, then a calendar of round day dots, each with its count written
+// inside, and an emoji on the days a new public repo appeared. The dots pop
+// in column by column when the section comes into view, and the numbers
+// count up. Below: the latest public events and this site's visitors.
+//  - Rendered at build time, then refreshed in the browser.
+//  - Visitors and page views: a free counter (abacus.jasoncameron.dev, no
+//    account). Each browser counts once as a visitor and once per session as
+//    a view. Visits from localhost are never counted.
+import Section from './Section.astro';
+import { person, links } from '../data/profile';
+import { fetchContrib, fetchRepoDays, summarize, cellsHTML, monthsHTML, fmtDay } from '../scripts/contrib';
+
+const [data, repos] = await Promise.all([fetchContrib(person.handle), fetchRepoDays(person.handle)]);
+const s = data ? summarize(data) : null;
+const shortDay = (iso: string) => fmtDay(iso).replace(/ \d{4}$/, '');
+---
+
+<Section id="activity" title="github activity" count="live from github" wide>
+	<div class="activity" data-user={person.handle}>
+		<div class="act-head">
+			<p class="act-sub">
+				<b>{person.handle}</b>'s proof of work · <span data-total>{s ? s.total.toLocaleString('en-US') : '…'}</span> contributions
+				in the last year
+			</p>
+			<a class="link" href={links.github} target="_blank" rel="noopener noreferrer">
+				view profile <span class="arrow">↗</span>
+			</a>
+		</div>
+
+		<dl class="stats" data-stats>
+			<div>
+				<dt>longest streak</dt>
+				<dd><span class="num" data-stat="longest">{s?.longest ?? '–'}</span><small>days</small></dd>
+			</div>
+			<div>
+				<dt>active days</dt>
+				<dd><span class="num" data-stat="active">{s?.active ?? '–'}</span></dd>
+			</div>
+			<div>
+				<dt>busiest day</dt>
+				<dd>
+					<span class="num" data-stat="best">{s?.best?.count ?? '–'}</span><small data-stat="best-day"
+						>{s?.best ? `on ${shortDay(s.best.date)}` : ''}</small
+					>
+				</dd>
+			</div>
+			<div>
+				<dt>total contributions</dt>
+				<dd><span class="num" data-stat="total">{s ? s.total : '–'}</span></dd>
+			</div>
+		</dl>
+
+		<div class="cal-scroll" data-scroll>
+			<div class="cal" data-cal style={`--weeks:${s?.weeks ?? 53}`}>
+				<span class="cal-corner" aria-hidden="true"></span>
+				<div class="cal-months" aria-hidden="true" data-months set:html={s ? monthsHTML(s) : ''} />
+				<div class="cal-days" aria-hidden="true">
+					<span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span>
+				</div>
+				<div
+					class="cal-grid"
+					role="img"
+					aria-label={s ? `${s.total} GitHub contributions in the last year` : 'GitHub contributions'}
+					data-cells
+					set:html={data && s ? cellsHTML(data, s, repos ?? {}) : ''}
+				/>
+			</div>
+		</div>
+		{
+			!data && (
+				<p class="faint fallback">
+					the graph did not load.{' '}
+					<a class="link" href={links.github} target="_blank" rel="noopener noreferrer">
+						see it on github ↗
+					</a>
+				</p>
+			)
+		}
+
+		<div class="legend" aria-hidden="true">
+			<span>less</span>
+			<span class="legend-dots"><i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i></span>
+			<span>more</span>
+			<span class="legend-new">🚀 new repo</span>
+		</div>
+
+		<div class="duo">
+			<div class="panel">
+				<p class="label">latest on github</p>
+				<ul role="list" class="events" data-events>
+					<li class="faint">loading…</li>
+				</ul>
+			</div>
+			<div class="panel">
+				<p class="label">this website</p>
+				<div class="nums">
+					<div>
+						<b data-count="visitors">–</b>
+						<span>visitors</span>
+					</div>
+					<div>
+						<b data-count="views">–</b>
+						<span>page views</span>
+					</div>
+				</div>
+				<p class="faint note">counted since dec 2026</p>
+			</div>
+		</div>
+
+		<div class="tip" data-tip-box role="tooltip" hidden></div>
+	</div>
+</Section>
+
+<script>
+	import { fetchContrib, fetchRepoDays, summarize, cellsHTML, monthsHTML, fmtDay } from '../scripts/contrib';
+
+	const root = document.querySelector<HTMLElement>('.activity[data-user]');
+	if (root) {
+		const user = root.dataset.user ?? '';
+		const $ = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<T>(sel);
+		const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const cal = $('[data-cal]');
+		const cells = $('[data-cells]');
+		const scroller = $('[data-scroll]');
+		const GAP = 3;
+
+		/* ---------- fit the dots to the width (11 to 22 px) ---------- */
+		function fit(): void {
+			if (!cal || !scroller) return;
+			const weeks = Number(getComputedStyle(cal).getPropertyValue('--weeks')) || 53;
+			const avail = scroller.clientWidth - 36;
+			const size = Math.max(11, Math.min(22, Math.floor((avail - (weeks - 1) * GAP) / weeks)));
+			cal.style.setProperty('--cell', `${size}px`);
+			// On narrow screens the calendar scrolls: start at the recent end.
+			scroller.scrollLeft = scroller.scrollWidth;
+		}
+		if (scroller) new ResizeObserver(fit).observe(scroller);
+		fit();
+
+		/* ---------- count-up numbers ---------- */
+		function countUp(el: HTMLElement, to: number, ms = 1100): void {
+			if (reduceMotion) {
+				el.textContent = to.toLocaleString('en-US');
+				return;
+			}
+			const t0 = performance.now();
+			const step = (t: number) => {
+				const k = Math.min(1, (t - t0) / ms);
+				el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))).toLocaleString('en-US');
+				if (k < 1) requestAnimationFrame(step);
+			};
+			requestAnimationFrame(step);
+		}
+
+		/* ---------- pop the dots in, count the numbers up ---------- */
+		let played = false;
+		if (!reduceMotion && cal) cal.classList.add('pre');
+		function play(): void {
+			if (played) return;
+			played = true;
+			cal?.classList.remove('pre');
+			cal?.classList.add('pop');
+			// After the wave, stop animating so a data refresh does not replay it.
+			setTimeout(() => cal?.classList.replace('pop', 'settled'), 1600);
+			root!.querySelectorAll<HTMLElement>('.num[data-stat]').forEach((el) => {
+				const n = Number((el.textContent ?? '').replace(/[^0-9]/g, ''));
+				if (Number.isFinite(n) && n > 0) countUp(el, n);
+			});
+		}
+		if ('IntersectionObserver' in window && !reduceMotion) {
+			const io = new IntersectionObserver(
+				(entries) => {
+					if (entries.some((e) => e.isIntersecting)) {
+						io.disconnect();
+						play();
+					}
+				},
+				{ threshold: 0.25 }
+			);
+			io.observe(root);
+		} else play();
+
+		/* ---------- tooltip ---------- */
+		const tip = $('[data-tip-box]');
+		function showTip(dot: HTMLElement): void {
+			if (!tip) return;
+			const date = dot.dataset.date ?? '';
+			const n = Number(dot.dataset.count ?? 0);
+			const line = `${n === 0 ? 'no' : n} contribution${n === 1 ? '' : 's'} · ${fmtDay(date)}`;
+			tip.replaceChildren();
+			for (const r of (dot.dataset.repos ?? '').split('|').filter(Boolean).slice(0, 3)) {
+				const [name, stars] = r.split(':');
+				const row = document.createElement('div');
+				row.className = 'tip-repo';
+				row.textContent = `new repo: ${name}`;
+				const st = document.createElement('span');
+				st.textContent = ` ★ ${stars}`;
+				row.append(st);
+				tip.append(row);
+			}
+			const foot = document.createElement('div');
+			foot.className = 'tip-line';
+			foot.textContent = line;
+			tip.append(foot);
+			tip.hidden = false;
+			const r = dot.getBoundingClientRect();
+			const h = root!.getBoundingClientRect();
+			const half = tip.offsetWidth / 2;
+			const x = Math.max(half + 4, Math.min(h.width - half - 4, r.left - h.left + r.width / 2));
+			tip.style.left = `${x}px`;
+			tip.style.top = `${r.top - h.top}px`;
+		}
+		cells?.addEventListener('pointerover', (e) => {
+			const dot = (e.target as HTMLElement).closest<HTMLElement>('i[data-date]');
+			if (dot) showTip(dot);
+		});
+		cells?.addEventListener('pointerleave', () => {
+			if (tip) tip.hidden = true;
+		});
+
+		/* ---------- refresh from the live APIs ---------- */
+		void Promise.all([fetchContrib(user), fetchRepoDays(user)]).then(([data, repos]) => {
+			if (!data) return;
+			const s = summarize(data);
+			cal?.style.setProperty('--weeks', String(s.weeks));
+			const months = $('[data-months]');
+			if (months) months.innerHTML = monthsHTML(s);
+			if (cells) cells.innerHTML = cellsHTML(data, s, repos ?? {});
+			fit();
+			const set = (sel: string, v: string) => {
+				const el = $(sel);
+				if (el) el.textContent = v;
+			};
+			set('[data-total]', s.total.toLocaleString('en-US'));
+			// Numbers that already counted up just take the new value.
+			if (played) {
+				set('[data-stat="longest"]', String(s.longest));
+				set('[data-stat="active"]', String(s.active));
+				set('[data-stat="total"]', s.total.toLocaleString('en-US'));
+				if (s.best) set('[data-stat="best"]', String(s.best.count));
+			}
+			if (s.best) set('[data-stat="best-day"]', `on ${fmtDay(s.best.date).replace(/ \d{4}$/, '')}`);
+		});
+
+		/* ---------- latest public events ---------- */
+		interface GhEvent {
+			type: string;
+			repo: { name: string };
+			created_at: string;
+			payload: { ref_type?: string; action?: string };
+		}
+		const ago = (iso: string) => {
+			const s = (Date.now() - new Date(iso).getTime()) / 1000;
+			const units: [number, string][] = [
+				[31536000, 'year'],
+				[2592000, 'month'],
+				[604800, 'week'],
+				[86400, 'day'],
+				[3600, 'hour'],
+				[60, 'minute'],
+			];
+			for (const [sec, name] of units) {
+				const n = Math.floor(s / sec);
+				if (n >= 1) return `${n} ${name}${n > 1 ? 's' : ''} ago`;
+			}
+			return 'just now';
+		};
+		const verb = (e: GhEvent): string | null => {
+			const p = e.payload;
+			switch (e.type) {
+				case 'PushEvent':
+					return 'pushed to';
+				case 'CreateEvent':
+					return p.ref_type === 'repository' ? 'created' : `created a ${p.ref_type ?? 'branch'} in`;
+				case 'PullRequestEvent':
+					return `${p.action ?? 'opened'} a pull request in`;
+				case 'IssuesEvent':
+					return `${p.action ?? 'opened'} an issue in`;
+				case 'ReleaseEvent':
+					return 'released';
+				case 'PublicEvent':
+					return 'open-sourced';
+				case 'ForkEvent':
+					return 'forked';
+				case 'WatchEvent':
+					return 'starred';
+				default:
+					return null;
+			}
+		};
+		const list = $('[data-events]');
+		fetch(`https://api.github.com/users/${user}/events/public?per_page=30`, {
+			headers: { Accept: 'application/vnd.github+json' },
+		})
+			.then((r) => (r.ok ? (r.json() as Promise<GhEvent[]>) : Promise.reject()))
+			.then((events) => {
+				if (!list) return;
+				const rows = events
+					.map((e) => ({ e, v: verb(e) }))
+					.filter((x): x is { e: GhEvent; v: string } => x.v !== null)
+					.slice(0, 4);
+				list.innerHTML = '';
+				if (!rows.length) {
+					list.innerHTML = '<li class="faint">nothing public lately. most work lives in private repos.</li>';
+					return;
+				}
+				for (const { e, v } of rows) {
+					const li = document.createElement('li');
+					const repo = e.repo.name.split('/')[1] ?? e.repo.name;
+					const a = document.createElement('a');
+					a.href = `https://github.com/${e.repo.name}`;
+					a.target = '_blank';
+					a.rel = 'noopener noreferrer';
+					a.className = 'repo';
+					a.textContent = repo;
+					li.append(`${v} `, a);
+					const when = document.createElement('span');
+					when.className = 'when';
+					when.textContent = ago(e.created_at);
+					li.append(when);
+					list.append(li);
+				}
+			})
+			.catch(() => {
+				if (list) list.innerHTML = `<li class="faint">see <a class="repo" href="https://github.com/${user}" target="_blank" rel="noopener noreferrer">github.com/${user}</a></li>`;
+			});
+
+		/* ---------- visitors + views ---------- */
+		const NS = 'ganji759-github-io';
+		const API = 'https://abacus.jasoncameron.dev';
+		const local = /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname);
+		const flag = (store: Storage | null, key: string): boolean => {
+			try {
+				if (!store || store.getItem(key)) return true;
+				store.setItem(key, '1');
+				return false;
+			} catch {
+				return true;
+			}
+		};
+		const safe = (fn: () => Storage) => {
+			try {
+				return fn();
+			} catch {
+				return null;
+			}
+		};
+		async function count(key: 'visitors' | 'views', counted: boolean): Promise<number | null> {
+			// 'info' reads without counting and answers 200 even before the
+			// first hit creates the key (value -1).
+			const op = local || counted ? 'info' : 'hit';
+			try {
+				const r = await fetch(`${API}/${op}/${NS}/${key}`, { signal: AbortSignal.timeout(8000) });
+				if (!r.ok) return null;
+				const j = (await r.json()) as { value?: number };
+				return typeof j.value === 'number' ? Math.max(0, j.value) : null;
+			} catch {
+				return null;
+			}
+		}
+		const visitorSeen = local || flag(safe(() => localStorage), 'counted-visitor');
+		const viewSeen = local || flag(safe(() => sessionStorage), 'counted-view');
+
+		// Count up when the numbers scroll into view.
+		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const show = (el: HTMLElement, n: number) => {
+			if (reduce) {
+				el.textContent = n.toLocaleString('en-US');
+				return;
+			}
+			const t0 = performance.now();
+			const dur = 900;
+			const step = (t: number) => {
+				const k = Math.min(1, (t - t0) / dur);
+				el.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))).toLocaleString('en-US');
+				if (k < 1) requestAnimationFrame(step);
+			};
+			requestAnimationFrame(step);
+		};
+		const pending = Promise.all([count('visitors', visitorSeen), count('views', viewSeen)]);
+		const nums = root.querySelector('.nums');
+		const reveal = () =>
+			void pending.then(([v, p]) => {
+				const vEl = $('[data-count="visitors"]');
+				const pEl = $('[data-count="views"]');
+				if (vEl) v === null ? (vEl.textContent = '–') : show(vEl, v);
+				if (pEl) p === null ? (pEl.textContent = '–') : show(pEl, p);
+			});
+		if (nums && 'IntersectionObserver' in window) {
+			const io = new IntersectionObserver((entries) => {
+				if (entries.some((e) => e.isIntersecting)) {
+					io.disconnect();
+					reveal();
+				}
+			});
+			io.observe(nums);
+		} else reveal();
+	}
+</script>
+
+<style>
+	.activity {
+		/* Day dot colours, darkest to brightest, and the ink for the numbers. */
+		--l0: var(--bg-3);
+		--l1: #1b4d33;
+		--l2: #23784a;
+		--l3: #3fbf74;
+		--l4: #8fe3b0;
+		--ink-low: #e6f6ec;
+		--ink-high: #072012;
+		position: relative;
+	}
+
+	:global([data-theme='light']) .activity {
+		--l0: #e3ebe2;
+		--l1: #b7e4c7;
+		--l2: #74c69d;
+		--l3: #23824b;
+		--l4: #1b6b3f;
+		--ink-low: #0f2e1d;
+		--ink-high: #ffffff;
+	}
+
+	.act-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 8px 20px;
+		flex-wrap: wrap;
+		color: var(--muted);
+	}
+
+	.act-sub b {
+		color: var(--fg);
+		font-weight: 600;
+	}
+
+	.act-sub [data-total] {
+		color: var(--accent);
+		font-weight: 600;
+	}
+
+	/* ---------------- big numbers ---------------- */
+
+	.stats {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		margin: 20px 0 6px;
+	}
+
+	.stats > div {
+		padding: 10px 18px;
+	}
+
+	.stats > div:first-child {
+		padding-left: 0;
+	}
+
+	.stats > div + div {
+		border-left: 1px solid var(--line);
+	}
+
+	.stats dt {
+		font-size: 11px;
+		color: var(--faint);
+	}
+
+	.stats dd {
+		display: flex;
+		align-items: baseline;
+		gap: 6px;
+		margin: 6px 0 0;
+	}
+
+	.stats .num {
+		font-family: var(--serif);
+		font-size: 42px;
+		line-height: 1;
+		color: var(--fg);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.stats small {
+		font-size: 11px;
+		color: var(--muted);
+	}
+
+	/* ---------------- calendar ---------------- */
+
+	.cal-scroll {
+		overflow-x: auto;
+		padding: 14px 0 6px;
+		scrollbar-width: thin;
+	}
+
+	.cal {
+		--cell: 13px;
+		--gap: 3px;
+		display: grid;
+		grid-template-columns: 30px max-content;
+		grid-template-rows: 18px auto;
+		column-gap: 6px;
+		width: max-content;
+		margin-inline: auto;
+	}
+
+	.cal-months {
+		display: grid;
+		grid-template-columns: repeat(var(--weeks), var(--cell));
+		column-gap: var(--gap);
+		font-size: 10px;
+		color: var(--faint);
+	}
+
+	.cal-months :global(span) {
+		white-space: nowrap;
+	}
+
+	.cal-days {
+		display: grid;
+		grid-template-rows: repeat(7, var(--cell));
+		row-gap: var(--gap);
+		font-size: 10px;
+		line-height: var(--cell);
+		color: var(--faint);
+	}
+
+	.cal-grid {
+		display: grid;
+		grid-auto-flow: column;
+		grid-template-rows: repeat(7, var(--cell));
+		grid-auto-columns: var(--cell);
+		gap: var(--gap);
+	}
+
+	.activity :global(i) {
+		display: inline-grid;
+		place-items: center;
+		width: var(--cell, 12px);
+		height: var(--cell, 12px);
+		border-radius: 50%;
+		background: var(--l0);
+		font-family: var(--mono);
+		font-size: max(6px, calc(var(--cell, 12px) * 0.5));
+		font-style: normal;
+		font-weight: 700;
+		line-height: 1;
+		letter-spacing: -0.04em;
+		user-select: none;
+	}
+
+	.activity :global(i.l1) {
+		background: var(--l1);
+		color: var(--ink-low);
+	}
+	.activity :global(i.l2) {
+		background: var(--l2);
+		color: var(--ink-low);
+	}
+	.activity :global(i.l3) {
+		background: var(--l3);
+		color: var(--ink-high);
+	}
+	.activity :global(i.l4) {
+		background: var(--l4);
+		color: var(--ink-high);
+	}
+
+	.activity :global(i.long) {
+		font-size: max(5px, calc(var(--cell, 12px) * 0.38));
+	}
+
+	/* A new repo day: the emoji instead of a dot. */
+	.activity :global(i.new) {
+		background: transparent;
+		font-size: calc(var(--cell, 12px) * 0.78);
+		letter-spacing: 0;
+	}
+
+	.activity :global(i.pad) {
+		visibility: hidden;
+	}
+
+	.cal-grid :global(i[data-date]) {
+		cursor: default;
+		transition: transform 0.15s var(--ease);
+	}
+
+	.cal-grid :global(i[data-date]:hover) {
+		transform: scale(1.35);
+		outline: 1.5px solid var(--fg);
+		outline-offset: 1px;
+		position: relative;
+		z-index: 1;
+	}
+
+	/* The wave: dots pop in column by column. .pre only comes from the script. */
+	.cal.pre .cal-grid :global(i) {
+		transform: scale(0);
+	}
+
+	.cal.pop .cal-grid :global(i) {
+		animation: dot-in 0.45s var(--ease) both;
+		animation-delay: calc(var(--col, 0) * 14ms);
+	}
+
+	@keyframes dot-in {
+		from {
+			opacity: 0;
+			transform: scale(0);
+		}
+		60% {
+			transform: scale(1.18);
+		}
+	}
+
+	.legend {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		margin-top: 10px;
+		font-size: 11px;
+		color: var(--faint);
+	}
+
+	.legend-dots {
+		display: inline-flex;
+		gap: 3px;
+	}
+
+	.legend-dots :global(i) {
+		--cell: 11px;
+	}
+
+	.legend-new {
+		margin-left: 10px;
+	}
+
+	.fallback {
+		margin-top: 10px;
+		font-size: 13px;
+	}
+
+	/* ---------------- tooltip ---------------- */
+
+	.tip {
+		position: absolute;
+		z-index: 5;
+		padding: 6px 10px;
+		border: 1px solid var(--line-2);
+		border-radius: 10px;
+		background: var(--fg);
+		color: var(--bg);
+		font-size: 11px;
+		line-height: 1.5;
+		white-space: nowrap;
+		pointer-events: none;
+		transform: translate(-50%, calc(-100% - 10px));
+	}
+
+	.tip :global(.tip-repo) {
+		font-weight: 700;
+	}
+
+	.tip :global(.tip-repo span) {
+		font-weight: 400;
+		opacity: 0.7;
+	}
+
+	/* ---------------- events + visitors ---------------- */
+
+	.duo {
+		display: grid;
+		grid-template-columns: 1.4fr 1fr;
+		gap: 14px;
+		margin-top: 26px;
+	}
+
+	.panel {
+		padding: 14px 16px;
+		border: 1px solid var(--line-2);
+		border-radius: var(--radius);
+	}
+
+	.label {
+		font-size: 11px;
+		color: var(--faint);
+	}
+
+	.events {
+		margin-top: 8px;
+		font-size: 13px;
+	}
+
+	.events :global(li) {
+		color: var(--muted);
+		line-height: 1.55;
+	}
+
+	.events :global(li + li) {
+		margin-top: 6px;
+	}
+
+	.events :global(.repo) {
+		color: var(--fg);
+		transition: color 0.2s ease;
+	}
+
+	.events :global(.repo:hover) {
+		color: var(--accent);
+	}
+
+	.events :global(.when) {
+		display: block;
+		font-size: 11px;
+		color: var(--faint);
+	}
+
+	.nums {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 10px;
+		margin-top: 8px;
+	}
+
+	.nums b {
+		display: block;
+		font-family: var(--serif);
+		font-size: 42px;
+		font-weight: 400;
+		line-height: 1;
+		color: var(--fg);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.nums span {
+		font-size: 11px;
+		color: var(--muted);
+	}
+
+	.note {
+		margin-top: 10px;
+		font-size: 11px;
+	}
+
+	.faint {
+		color: var(--faint);
+	}
+
+	@media (max-width: 640px) {
+		.stats {
+			grid-template-columns: 1fr 1fr;
+		}
+		.stats > div:nth-child(3) {
+			border-left: 0;
+			padding-left: 0;
+		}
+		.stats > div:nth-child(n + 3) {
+			border-top: 1px solid var(--line);
+		}
+		.stats .num {
+			font-size: 34px;
+		}
+		.duo {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.cal.pop .cal-grid :global(i) {
+			animation: none;
+		}
+	}
+</style>

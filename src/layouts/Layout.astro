@@ -1,18 +1,19 @@
 ---
 import '../styles/global.css';
-import AmbientBackground from '../components/AmbientBackground.astro';
+import Dock from '../components/Dock.astro';
 
 interface Props {
 	title?: string;
 	description?: string;
+	/** Hide the floating dock (the 404 page has nothing to navigate). */
+	dock?: boolean;
 }
 
 const {
 	title = 'Pacifique Mugisho | AI/ML Engineer',
 	description = 'Portfolio of Pacifique Mugisho, AI/ML engineer and PyTorch Ambassador based in Kampala, UG.',
+	dock = true,
 } = Astro.props;
-
-const navItems = ['About', 'Experience', 'Projects', 'Research', 'Community', 'Contact'];
 
 // SEO / social preview
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
@@ -20,16 +21,15 @@ const socialImageURL = new URL('/social-card.png', Astro.site);
 const socialImageAlt =
 	'Pacifique Mugisho — AI/ML Engineer and PyTorch Ambassador, Kampala, Uganda';
 
-// Structured data: a Person schema is the highest-value piece for a portfolio
-// whose main search traffic is recruiters googling the name — it ties the name
-// to the role, location, and verified profiles (sameAs) for name-query results.
+// Structured data: a Person schema ties the name to the role, location and
+// verified profiles (sameAs) for name-query search results.
 const personSchema = {
 	'@context': 'https://schema.org',
 	'@type': 'Person',
 	name: 'Pacifique Mugisho',
 	jobTitle: 'AI/ML Engineer',
 	description:
-		'AI/ML engineer and PyTorch Ambassador building production machine learning systems — multi-agent LLM applications, geospatial pipelines, on-device computer vision, and physics-informed neural networks.',
+		'AI/ML engineer and PyTorch Ambassador who trains, optimizes and deploys ML models end to end: edge AI with ExecuTorch, fine-tuned LLMs, AI agents, and geospatial pipelines.',
 	url: Astro.site?.href,
 	email: 'mailto:pacymugisho@gmail.com',
 	image: socialImageURL.href,
@@ -45,6 +45,9 @@ const personSchema = {
 		'Geospatial Machine Learning',
 		'Physics-Informed Neural Networks',
 		'Multi-Agent LLM Systems',
+		'Edge AI',
+		'ExecuTorch',
+		'LLM Fine-Tuning',
 	],
 	sameAs: [
 		'https://github.com/ganji759',
@@ -62,41 +65,43 @@ const personSchema = {
 		<meta name="description" content={description} />
 		<meta name="generator" content={Astro.generator} />
 
-		<!-- Resolve the theme before first paint: astro's default <script> is a
-		     deferred module that only runs after parse, which would flash dark
-		     for light-mode/light-stored visitors since data-theme="dark" above
-		     is the pre-JS default. is:inline runs synchronously, in place, here. -->
+		<!-- Resolve theme and accent before first paint (is:inline runs in place,
+		     so stored light-mode visitors never see a dark flash). The .js class
+		     turns on the reveal-on-scroll styles only when scripts can run. -->
 		<script is:inline>
-			try {
-				const stored = localStorage.getItem('theme');
-				const theme =
-					stored ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-				document.documentElement.setAttribute('data-theme', theme);
-			} catch {
-				/* localStorage/matchMedia unavailable: dark default stands */
-			}
+			(function () {
+				var root = document.documentElement;
+				root.classList.add('js');
+				try {
+					var theme = localStorage.getItem('theme');
+					if (theme !== 'light' && theme !== 'dark') {
+						theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+					}
+					root.setAttribute('data-theme', theme);
+					var accent = localStorage.getItem('accent');
+					if (/^(mint|emerald|lime|sage|forest)$/.test(accent || '')) root.setAttribute('data-accent', accent);
+				} catch (e) {
+					/* storage blocked: dark + green defaults stand */
+				}
+			})();
 		</script>
 
-		<!-- Favicon -->
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="alternate icon" href="/favicon.ico" sizes="any" />
 
-		<!-- Google Fonts: Archivo (headings), IBM Plex Sans (body), IBM Plex Mono (labels) -->
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
-			href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap"
+			href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
 			rel="stylesheet"
 		/>
 
-		<!-- Canonical + core SEO -->
 		<link rel="canonical" href={canonicalURL} />
 		<meta name="author" content="Pacifique Mugisho" />
 		<meta name="robots" content="index, follow" />
-		<meta name="theme-color" content="#0f1317" media="(prefers-color-scheme: dark)" />
-		<meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#0c1210" media="(prefers-color-scheme: dark)" />
+		<meta name="theme-color" content="#f4f7f3" media="(prefers-color-scheme: light)" />
 
-		<!-- Open Graph -->
 		<meta property="og:type" content="website" />
 		<meta property="og:site_name" content="Pacifique Mugisho" />
 		<meta property="og:title" content={title} />
@@ -108,7 +113,6 @@ const personSchema = {
 		<meta property="og:image:alt" content={socialImageAlt} />
 		<meta property="og:locale" content="en_US" />
 
-		<!-- Twitter card -->
 		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:site" content="@pacymugisho" />
 		<meta name="twitter:creator" content="@pacymugisho" />
@@ -117,183 +121,84 @@ const personSchema = {
 		<meta name="twitter:image" content={socialImageURL} />
 		<meta name="twitter:image:alt" content={socialImageAlt} />
 
-		<!-- Structured data (JSON-LD): Person schema for name-query search results -->
 		<script type="application/ld+json" set:html={JSON.stringify(personSchema)} />
 	</head>
 	<body>
-		<AmbientBackground />
+		<a class="skip-link" href="#main">Skip to content</a>
+		<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 
-		<header class="site-header">
-			<nav class="nav container">
-				<a class="nav-brand mono" href="#top">PM</a>
-				<ul role="list" class="nav-links">
-					{
-						navItems.map((item) => (
-							<li>
-								<a class="mono nav-link" href={`#${item.toLowerCase()}`}>
-									{item}
-								</a>
-							</li>
-						))
-					}
-				</ul>
-				<button
-					id="theme-toggle"
-					class="mono theme-toggle"
-					type="button"
-					aria-label="Toggle color theme"
-				>
-					DARK
-				</button>
-			</nav>
-		</header>
-
-		<main id="top">
+		<main id="main">
 			<slot />
 		</main>
 
-		<script>
-			// Theme is already resolved pre-paint by the is:inline script in
-			// <head>; this just syncs the toggle label to it and wires the click.
-			const root = document.documentElement;
-			const toggle = document.getElementById('theme-toggle');
+		{dock && <Dock />}
 
-			function applyTheme(theme: string) {
-				root.setAttribute('data-theme', theme);
-				if (toggle) toggle.textContent = theme === 'dark' ? 'DARK' : 'LIGHT';
-			}
-
-			applyTheme(root.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
-
-			toggle?.addEventListener('click', () => {
-				const current = root.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
-				const next = current === 'light' ? 'dark' : 'light';
-				applyTheme(next);
-				localStorage.setItem('theme', next);
-			});
-		</script>
+		<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 		<script>
-			// Scroll-spy: highlight the nav link for whichever section is currently in view.
-			const navLinks = Array.from(
-				document.querySelectorAll<HTMLAnchorElement>('.nav-link')
-			);
-
-			const sections = navLinks
-				.map((link) => {
-					const id = link.getAttribute('href')?.replace('#', '');
-					return id ? document.getElementById(id) : null;
-				})
-				.filter((section): section is HTMLElement => Boolean(section));
-
-			function setActive(id: string) {
-				navLinks.forEach((link) => {
-					const isActive = link.getAttribute('href') === `#${id}`;
-					link.classList.toggle('is-active', isActive);
-					if (isActive) {
-						link.setAttribute('aria-current', 'true');
-					} else {
-						link.removeAttribute('aria-current');
-					}
-				});
-			}
-
-			if ('IntersectionObserver' in window && sections.length) {
-				const observer = new IntersectionObserver(
-					(entries) => {
-						entries.forEach((entry) => {
-							if (entry.isIntersecting) {
-								setActive(entry.target.id);
-							}
-						});
-					},
-					{ rootMargin: '-40% 0px -55% 0px', threshold: 0 }
-				);
-
-				sections.forEach((section) => observer.observe(section));
-			}
+			import { initSite } from '../scripts/site';
+			initSite();
 		</script>
 
 		<style>
-			.site-header {
-				position: sticky;
-				top: 0;
-				z-index: 50;
-				background-color: var(--color-background);
-				border-bottom: 1px solid var(--color-border);
+			.skip-link {
+				position: absolute;
+				left: 12px;
+				top: -60px;
+				z-index: 100;
+				padding: 6px 12px;
+				border-radius: 6px;
+				background: var(--fg);
+				color: var(--bg);
+				font-size: 13px;
+				transition: top 0.2s ease;
 			}
 
-			.nav {
-				display: flex;
-				align-items: center;
-				justify-content: space-between;
-				flex-wrap: wrap;
-				gap: var(--space-2);
-				min-height: var(--nav-height);
-				padding-block: var(--space-2);
+			.skip-link:focus {
+				top: 12px;
 			}
 
-			.nav-brand {
-				font-size: 0.95rem;
-				letter-spacing: 0.08em;
-				color: var(--color-text);
+			.progress {
+				position: fixed;
+				inset: 0 0 auto 0;
+				height: 2px;
+				z-index: 90;
+				pointer-events: none;
 			}
 
-			.nav-links {
-				display: flex;
-				flex-wrap: wrap;
-				align-items: center;
-				gap: var(--space-3);
-				margin-inline-start: auto;
+			.progress span {
+				display: block;
+				height: 100%;
+				width: 100%;
+				background: var(--accent);
+				transform: scaleX(0);
+				transform-origin: 0 50%;
 			}
 
-			.nav-link {
-				font-size: 0.8rem;
-				color: var(--color-text-muted);
-				transition: color var(--transition-fast);
-				border-bottom: 2px solid transparent;
-				padding-block-end: 2px;
+			main {
+				padding-bottom: 120px;
 			}
 
-			.nav-link:hover,
-			.nav-link:focus-visible,
-			.nav-link.is-active {
-				color: var(--color-accent-small);
-				border-bottom-color: var(--color-accent);
+			.toast {
+				position: fixed;
+				left: 50%;
+				bottom: 92px;
+				z-index: 95;
+				padding: 6px 12px;
+				border: 1px solid var(--line-2);
+				border-radius: 8px;
+				background: var(--bg-2);
+				color: var(--fg);
+				font-size: 12px;
+				opacity: 0;
+				transform: translate(-50%, 8px);
+				transition: opacity 0.2s ease, transform 0.2s var(--ease);
+				pointer-events: none;
 			}
 
-			.nav-link:focus-visible {
-				outline: 2px solid var(--color-accent);
-				outline-offset: 2px;
-			}
-
-			.theme-toggle {
-				font-size: 0.75rem;
-				letter-spacing: 0.08em;
-				color: var(--color-text-muted);
-				border: 1px solid var(--color-border);
-				border-radius: var(--radius);
-				padding: 4px 10px;
-				background-color: var(--color-surface);
-				transition:
-					color var(--transition-fast),
-					border-color var(--transition-fast);
-			}
-
-			.theme-toggle:hover,
-			.theme-toggle:focus-visible {
-				color: var(--color-accent-small);
-				border-color: var(--color-accent);
-			}
-
-			@media (max-width: 640px) {
-				.nav {
-					justify-content: flex-start;
-				}
-				.nav-links {
-					margin-inline-start: 0;
-					gap: var(--space-2);
-				}
+			.toast.show {
+				opacity: 1;
+				transform: translate(-50%, 0);
 			}
 		</style>
 	</body>

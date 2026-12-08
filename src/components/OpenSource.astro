@@ -1,0 +1,123 @@
+---
+// Merged pull requests, shown like `git log`: one row per PR, newest first.
+// Data: openSource in src/data/profile.ts.
+import Section from './Section.astro';
+import { openSource } from '../data/profile';
+
+const projects = [...new Set(openSource.map((c) => c.project))];
+---
+
+<Section id="opensource" title="open source" count={`${openSource.length} merged prs`}>
+	<p class="intro">
+		Small fixes in tools I use every day: {projects.join(' and ')}.
+	</p>
+	<ol role="list" class="prs">
+		{
+			openSource.map((c) => (
+				<li>
+					<a class="pr" href={`https://github.com/${c.repo}/pull/${c.pr}`} target="_blank" rel="noopener noreferrer">
+						<span class="state">
+							<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+								<circle cx="4" cy="3.5" r="1.75" />
+								<circle cx="4" cy="12.5" r="1.75" />
+								<circle cx="12" cy="8" r="1.75" />
+								<path d="M4 5.25v5.5M4 5.5c0 2.5 2 2.5 6.25 2.5" />
+							</svg>
+							merged
+						</span>
+						<span class="where">
+							<span class="repo">{c.repo}</span>
+							<span class="num">#{c.pr}</span>
+						</span>
+						<span class="title">{c.title}</span>
+						<span class="when">
+							{c.merged.toLowerCase()} <span class="arrow">↗</span>
+						</span>
+					</a>
+				</li>
+			))
+		}
+	</ol>
+</Section>
+
+<style>
+	.intro {
+		margin-bottom: 16px;
+		color: var(--muted);
+	}
+
+	.prs {
+		border-top: 1px dashed var(--line);
+	}
+
+	.prs li {
+		border-bottom: 1px dashed var(--line);
+	}
+
+	/* Like `git log --oneline`: state, repo and date on top, the title below. */
+	.pr {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 6px 12px;
+		padding: 11px 0;
+		font-size: 13px;
+		color: var(--muted);
+		transition: color 0.2s ease;
+	}
+
+	.state {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		padding: 1px 8px;
+		border: 1px solid color-mix(in srgb, var(--green) 40%, transparent);
+		border-radius: 999px;
+		font-size: 11px;
+		color: var(--green);
+	}
+
+	.where {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.repo {
+		color: var(--fg);
+	}
+
+	.num {
+		margin-left: 6px;
+		color: var(--faint);
+	}
+
+	.title {
+		grid-column: 2 / -1;
+		grid-row: 2;
+		line-height: 1.5;
+	}
+
+	.when {
+		grid-column: 3;
+		grid-row: 1;
+		font-size: 11px;
+		color: var(--faint);
+		white-space: nowrap;
+	}
+
+	.pr:hover .repo,
+	.pr:focus-visible .repo {
+		color: var(--accent);
+	}
+
+	.pr:hover .title {
+		color: var(--fg);
+	}
+
+	@media (max-width: 520px) {
+		.title {
+			grid-column: 1 / -1;
+		}
+	}
+</style>

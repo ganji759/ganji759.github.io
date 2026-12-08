@@ -1,0 +1,26 @@
+---
+// One page section: serif title (sticky on wide screens) on the left,
+// content on the right. `count` is a small mono note under the title.
+// `wide`: the title sits on top and the content takes the full width.
+interface Props {
+	id: string;
+	title: string;
+	count?: string;
+	wide?: boolean;
+}
+
+const { id, title, count, wide = false } = Astro.props;
+---
+
+<section id={id} class:list={['section wrap reveal', { wide }]} aria-labelledby={`${id}-title`}>
+	<header class="section-head">
+		<h2 class="section-title" id={`${id}-title`}>
+			{title}
+			{count && <span class="count">{count}</span>}
+		</h2>
+		<slot name="aside" />
+	</header>
+	<div class="section-body">
+		<slot />
+	</div>
+</section>

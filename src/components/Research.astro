@@ -1,203 +1,131 @@
 ---
-// Research: peer-reviewed thermoacoustic refrigerator + Physics-Informed ML in
-// Thermoacoustics, presented as a research narrative (citation-style, not project cards).
-// No repo link on the PINNs entry: the working code is private (see RESEARCH_DOSSIER.md).
+import Section from './Section.astro';
+import { research } from '../data/profile';
+
+const published = research.filter((r) => r.status === 'peer-reviewed').length;
+const inReview = research.filter((r) => r.status === 'under review').length;
 ---
 
-<section id="research" class="research-section section container">
-	<p class="mono eyebrow fade-up" style="--stagger: 0">05 / RESEARCH</p>
-	<h2 class="fade-up" style="--stagger: 1">Research</h2>
-	<p class="research-intro fade-up" style="--stagger: 2">
-		Before I wrote production code, I repaired the machines other engineers only simulate.
-		Both entries below trace back to that background: one is a physical cooling cycle I
-		helped design and validate, the other is its computational counterpart, modeled in
-		PyTorch.
+<Section id="research" title="research" count={`${published} published · ${inReview} under review`}>
+	<p class="intro">
+		Before I wrote production code, I repaired the machines other engineers only simulate. The research starts there: a
+		cooling cycle I designed and validated, then the same physics modeled in PyTorch, and now models of how an epidemic
+		moves.
 	</p>
-
-	<div class="citations">
-		<article class="citation glass fade-up" style="--stagger: 3">
-			<h3 class="citation-title">
-				Development of a Thermoacoustically-Driven Thermoacoustic Refrigerator
-			</h3>
-			<p class="mono citation-meta">
-				<span>2025</span>
-				<span class="dot" aria-hidden="true">·</span>
-				<span>PEER-REVIEWED</span>
-				<span class="dot" aria-hidden="true">·</span>
-				<span class="metric">70% CARNOT EFFICIENCY</span>
-			</p>
-			<p class="citation-abstract">
-				A waste-heat-driven refrigeration cycle running on zero-GWP working gases in place
-				of standard refrigerants: no compressor, no ozone-depleting gas. I validated the
-				design through computational modeling ahead of publication, reaching 70% of the
-				cycle's theoretical Carnot efficiency.
-			</p>
-		</article>
-
-		<div class="citation-link fade-up" style="--stagger: 4" aria-hidden="true">
-			<span class="mono">↳ extends into</span>
-		</div>
-
-		<article class="citation glass fade-up" style="--stagger: 5">
-			<h3 class="citation-title">Physics-Informed ML in Thermoacoustics</h3>
-			<p class="mono citation-meta">
-				<span>PINNS</span>
-				<span class="dot" aria-hidden="true">·</span>
-				<span>PYTORCH</span>
-				<span class="dot" aria-hidden="true">·</span>
-				<span>CONSERVATION-LAW LOSS</span>
-			</p>
-			<p class="citation-abstract">
-				A physics-informed neural network modeling the same thermoacoustic wave dynamics,
-				with conservation-law constraints folded into the loss function rather than
-				learned purely from data. That cuts how much experimental data the model needs to
-				converge, which is useful in a field where every data point comes off a physical rig, not
-				a database.
-			</p>
-			<p class="mono citation-badge glass glass-node">CODE PRIVATE - DETAILS ON REQUEST</p>
-		</article>
-	</div>
-</section>
-
-<noscript>
-	<style>
-		.fade-up {
-			opacity: 1 !important;
-			transform: none !important;
+	<ol role="list" class="papers">
+		{
+			research.map((r) => (
+				<li class="paper">
+					{r.extends && (
+						<p class="extends" aria-hidden="true">
+							↳ extends into
+						</p>
+					)}
+					<p class:list={['status', r.status.replace(' ', '-')]}>{r.status}</p>
+					<h3 class="paper-title">{r.title}</h3>
+					<p class="paper-meta">
+						{r.meta.map((m, j) => (
+							<>
+								{j > 0 && <span class="sep">·</span>}
+								<span>{m}</span>
+							</>
+						))}
+						{r.href && (
+							<>
+								<span class="sep">·</span>
+								<a class="link" href={r.href} target="_blank" rel="noopener noreferrer">
+									read the paper <span class="arrow">↗</span>
+								</a>
+							</>
+						)}
+					</p>
+					{r.abstract && <p class="paper-abstract">{r.abstract}</p>}
+					{r.note && <p class="paper-note">[{r.note}]</p>}
+				</li>
+			))
 		}
-	</style>
-</noscript>
+	</ol>
+</Section>
 
 <style>
-	.research-section {
-		display: flex;
-		flex-direction: column;
+	.intro {
+		color: var(--muted);
+		margin-bottom: 22px;
 	}
 
-	.eyebrow {
-		margin-bottom: var(--space-2);
-		font-size: 0.75rem;
+	.paper {
+		padding-left: 16px;
+		border-left: 1px solid var(--line-2);
+		transition: border-color 0.25s ease;
 	}
 
-	.research-intro {
-		margin-top: var(--space-2);
-		max-width: 62ch;
-		color: var(--color-text);
+	.paper:hover {
+		border-left-color: var(--accent);
 	}
 
-	.citations {
-		display: flex;
-		flex-direction: column;
-		margin-top: var(--space-5);
+	.paper + .paper {
+		margin-top: 22px;
 	}
 
-	.citation {
-		padding: var(--space-4);
+	.paper + .paper:has(.extends) {
+		margin-top: 8px;
 	}
 
-	.citation-title {
-		font-family: var(--font-heading);
-		font-weight: 600;
-		letter-spacing: -0.02em;
-		font-size: 1.2rem;
-		line-height: 1.3;
-		margin-bottom: var(--space-2);
-		max-width: 48ch;
-	}
-
-	.citation-meta {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-1);
-		font-size: 0.78rem;
-		margin-bottom: var(--space-2);
-	}
-
-	.citation-meta .dot {
-		color: var(--color-text-muted);
-	}
-
-	.citation-meta .metric {
-		color: var(--color-accent-small);
-		font-weight: 500;
-	}
-
-	.citation-abstract {
-		color: var(--color-text);
-		max-width: 66ch;
-	}
-
-	.citation-badge {
+	.status {
 		display: inline-block;
-		margin-top: var(--space-2);
-		padding: 4px var(--space-2);
-		font-size: 0.72rem;
+		margin-bottom: 6px;
+		padding: 1px 8px;
+		border: 1px solid var(--line-2);
+		border-radius: 999px;
+		font-size: 11px;
+		color: var(--muted);
 	}
 
-	.citation-link {
-		border-left: 2px solid var(--glass-border);
-		padding-left: var(--space-3);
-		padding-block: var(--space-1);
+	.status.peer-reviewed {
+		color: var(--green);
+		border-color: color-mix(in srgb, var(--green) 40%, transparent);
 	}
 
-	.citation-link .mono {
-		font-size: 0.72rem;
+	.status.under-review {
+		color: var(--green-2);
+		border-color: color-mix(in srgb, var(--green-2) 35%, transparent);
 	}
 
-	@media (max-width: 640px) {
-		.citation {
-			padding: var(--space-3);
-		}
-
-		.citation-link {
-			padding-left: var(--space-2);
-		}
+	.extends {
+		margin: 0 0 8px -16px;
+		padding: 6px 0 6px 0;
+		font-size: 12px;
+		color: var(--faint);
+		background: var(--bg);
 	}
 
-	/* Scroll-triggered reveal: springy translate+scale in, per-item stagger via
-	   --stagger. Respects prefers-reduced-motion below (opacity-only, no delay). */
-	.fade-up {
-		opacity: 0;
-		transform: translateY(18px) scale(0.97);
-		transition:
-			opacity var(--duration-panel-open) var(--ease-spring),
-			transform var(--duration-panel-open) var(--ease-spring);
-		transition-delay: calc(var(--stagger, 0) * 70ms);
+	.paper-title {
+		font-family: var(--serif);
+		font-size: 22px;
+		font-weight: 400;
+		line-height: 1.25;
+		color: var(--fg);
 	}
 
-	.fade-up.is-visible {
-		opacity: 1;
-		transform: none;
+	.paper-meta {
+		margin-top: 6px;
+		font-size: 12px;
+		color: var(--muted);
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.fade-up {
-			transition: opacity 150ms var(--ease-standard);
-			transition-delay: 0ms;
-			transform: none;
-		}
+	.paper-meta .sep {
+		margin-inline: 8px;
+		color: var(--faint);
+	}
+
+	.paper-abstract {
+		margin-top: 10px;
+		color: var(--muted);
+	}
+
+	.paper-note {
+		margin-top: 8px;
+		font-size: 12px;
+		color: var(--faint);
 	}
 </style>
-
-<script>
-	const items = document.querySelectorAll('.research-section .fade-up');
-
-	if ('IntersectionObserver' in window) {
-		const observer = new IntersectionObserver(
-			(entries) => {
-				for (const entry of entries) {
-					if (entry.isIntersecting) {
-						entry.target.classList.add('is-visible');
-						observer.unobserve(entry.target);
-					}
-				}
-			},
-			{ threshold: 0.15, rootMargin: '0px 0px -40px 0px' }
-		);
-
-		items.forEach((el) => observer.observe(el));
-	} else {
-		items.forEach((el) => el.classList.add('is-visible'));
-	}
-</script>

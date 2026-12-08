@@ -2,7 +2,7 @@
 """Render a fastfetch-style banner for a GitHub profile README: an ASCII-art
 portrait beside a personal "system info" block, drawn as a terminal window.
 
-    python3 make-fastfetch-banner.py --src headshot.jpg
+    python3 make-fastfetch-banner.py --src path/to/headshot.jpg --out .
 
 Writes two files next to --out:
   fastfetch.png  wide terminal banner, sized 2x for a ~880px README column
@@ -15,9 +15,29 @@ import argparse, os, pickle, tempfile
 from collections import deque
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops, ImageEnhance
 
-DEFAULT_SRC = "/home/kwaba/Documents/Pacifique Mugisho/headshot/Pacifique Kwaba Mugisho.jpg"
-FONT_R = "/usr/share/fonts/adobe-source-code-pro-fonts/SourceCodePro-Regular.otf"
-FONT_B = "/usr/share/fonts/adobe-source-code-pro-fonts/SourceCodePro-Bold.otf"
+HERE = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_SRC = os.path.join(HERE, "headshot.jpg")
+
+FONT_DIRS = [HERE, "/usr/share/fonts", "/usr/local/share/fonts", "/Library/Fonts",
+             os.path.expanduser("~/.local/share/fonts"), os.path.expanduser("~/.fonts"),
+             r"C:\Windows\Fonts"]
+
+def find_font(name):
+    """Locate a font file by name; Source Code Pro lives in a different
+    directory on every distro, so search rather than hardcode a path."""
+    for root in FONT_DIRS:
+        if not os.path.isdir(root):
+            continue
+        for dirpath, _, files in os.walk(root):
+            if name in files:
+                return os.path.join(dirpath, name)
+    raise SystemExit(f"Could not find {name}. Install Source Code Pro "
+                     "(Fedora: sudo dnf install adobe-source-code-pro-fonts; "
+                     "Debian/Ubuntu: sudo apt install fonts-source-code-pro), "
+                     f"or drop the .otf next to {os.path.basename(__file__)}.")
+
+FONT_R = find_font("SourceCodePro-Regular.otf")
+FONT_B = find_font("SourceCodePro-Bold.otf")
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--src", default=DEFAULT_SRC, help="source headshot")
@@ -25,11 +45,11 @@ ap.add_argument("--out", default=".", help="output directory")
 ap.add_argument("--cache", default=None, help="dir for the background-mask cache (default: temp)")
 ARGS = ap.parse_args()
 SRC = ARGS.src
+if not os.path.exists(SRC):
+    raise SystemExit(f"Headshot not found: {SRC}\nPass one with --src path/to/headshot.jpg")
 OUTDIR = os.path.abspath(ARGS.out)
 SP  = ARGS.cache or os.path.join(tempfile.gettempdir(), "fastfetch-mask-cache")
 os.makedirs(SP, exist_ok=True)
-
-from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops, ImageEnhance
 from collections import deque
 
 

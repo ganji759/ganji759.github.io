@@ -1,72 +1,74 @@
 /* =========================================================================
-   Design tokens: "ground station" theme
-   Dark graphite instrumentation console (default) + light "warm paper" theme.
+   Tokens. Flat surfaces, no glows. Dark is the default, light is
+   green-white paper. The accent is picked by the visitor from the
+   fastfetch swatches (data-accent on <html>).
    ========================================================================= */
 
+/* Green and white only: six greens for the accent picker, green-tinted
+   neutrals for the surfaces. --green / --green-2 / --green-3 are the fixed
+   status shades (main, light, deep); --accent is the visitor's pick. */
+
 :root {
-  /* ---- color tokens: dark (default/canonical) ---- */
-  --color-background: #0f1317;
-  --color-background-alt: #151b21;
-  --color-surface: #1b232b;
-  --color-border: #2a343e;
-  --color-text: #e9e6df;
-  --color-text-muted: #98a2ab;
-  --color-accent: #e08a3c;
-  --color-accent-small: #eca35f; /* AA-safe accent for small text on dark */
-  --color-accent-alt: #7fa88b;
+	--bg: #0c1210;
+	--bg-2: #111915;
+	--bg-3: #17221c;
+	--line: #1c2822;
+	--line-2: #26342c;
+	--fg: #ecf3ee;
+	--muted: #9aaca1;
+	--faint: #7e9186;
 
-  /* ---- fonts ---- */
-  --font-heading: 'Archivo', system-ui, sans-serif;
-  --font-body: 'IBM Plex Sans', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', monospace;
+	--a-green: #5fd38d;
+	--a-mint: #9fe8c1;
+	--a-emerald: #2fbf7a;
+	--a-lime: #a8d672;
+	--a-sage: #9fbfa6;
+	--a-forest: #4a9d6b;
 
-  /* ---- spacing system (8px base unit) ---- */
-  --space-unit: 8px;
-  --space-1: 8px;
-  --space-2: 16px;
-  --space-3: 24px;
-  --space-4: 32px;
-  --space-5: 48px;
-  --space-6: 64px;
-  --space-7: 96px;
+	--green: var(--a-green);
+	--green-2: var(--a-mint);
+	--green-3: var(--a-forest);
+	--accent: var(--a-green);
+	--prompt-user: var(--green);
+	--prompt-path: var(--green-2);
 
-  --section-spacing: var(--space-7); /* 96px desktop */
-  --container-max-width: 1080px;
-  --container-padding: var(--space-3); /* 24px side padding */
+	--mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+	--serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
 
-  /* ---- misc ---- */
-  --radius: 8px;
-  --transition-fast: 150ms ease;
-  --transition-base: 300ms ease;
-  --nav-height: 64px;
+	--wrap: 920px;
+	--gutter: 24px;
+	--radius: 10px;
+	--ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+	color-scheme: dark;
 }
 
 :root[data-theme='light'] {
-  --color-background: #f5f3ee;
-  --color-background-alt: #efece5;
-  --color-surface: #ffffff;
-  --color-border: #dad5cb;
-  --color-text: #1d2126;
-  --color-text-muted: #5c666f;
-  --color-accent: #b46520;
-  --color-accent-small: #9a5517; /* darkened from #b46520: AA (>=4.5:1) for small text on all light surfaces, incl. --color-background-alt */
-  --color-accent-alt: #46704f; /* darkened from #4e7a5d for AA contrast on --color-background */
+	--bg: #f4f7f3;
+	--bg-2: #edf2ec;
+	--bg-3: #e3ebe2;
+	--line: #dde6dc;
+	--line-2: #cfdacd;
+	--fg: #142019;
+	--muted: #52635a;
+	--faint: #5b6b62;
+
+	/* Darker greens so text stays AA on the light paper. */
+	--a-green: #1d7a45;
+	--a-mint: #1f7a5c;
+	--a-emerald: #0f7a4c;
+	--a-lime: #4d7414;
+	--a-sage: #4f6b56;
+	--a-forest: #2c5e3e;
+
+	color-scheme: light;
 }
 
-/* Respect system preference when no explicit theme has been chosen yet. */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']):not([data-theme='light']) {
-    --color-background: #f5f3ee;
-    --color-background-alt: #efece5;
-    --color-surface: #ffffff;
-    --color-border: #dad5cb;
-    --color-text: #1d2126;
-    --color-text-muted: #5c666f;
-    --color-accent: #b46520;
-    --color-accent-small: #9a5517;
-    --color-accent-alt: #46704f;
-  }
-}
+:root[data-accent='mint'] { --accent: var(--a-mint); }
+:root[data-accent='emerald'] { --accent: var(--a-emerald); }
+:root[data-accent='lime'] { --accent: var(--a-lime); }
+:root[data-accent='sage'] { --accent: var(--a-sage); }
+:root[data-accent='forest'] { --accent: var(--a-forest); }
 
 /* =========================================================================
    Reset
@@ -75,417 +77,292 @@
 *,
 *::before,
 *::after {
-  box-sizing: border-box;
+	box-sizing: border-box;
+}
+
+* {
+	margin: 0;
 }
 
 html {
-  -webkit-text-size-adjust: 100%;
-  scroll-behavior: smooth;
-  scroll-padding-top: var(--nav-height);
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+	scroll-behavior: smooth;
+	scroll-padding-top: 32px;
 }
 
-body,
-h1,
-h2,
-h3,
-h4,
-p,
-figure,
-blockquote,
-dl,
-dd {
-  margin: 0;
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+}
+
+body {
+	min-height: 100vh;
+	background: var(--bg);
+	color: var(--fg);
+	font-family: var(--mono);
+	font-size: 14px;
+	line-height: 1.7;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+	transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+img,
+svg,
+canvas {
+	display: block;
+	max-width: 100%;
+}
+
+button,
+input {
+	font: inherit;
+	color: inherit;
+}
+
+button {
+	background: none;
+	border: 0;
+	padding: 0;
+	cursor: pointer;
 }
 
 ul[role='list'],
 ol[role='list'] {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-img,
-picture,
-svg {
-  max-width: 100%;
-  display: block;
-}
-
-input,
-button,
-textarea,
-select {
-  font: inherit;
-  color: inherit;
+	list-style: none;
+	padding: 0;
 }
 
 a {
-  color: inherit;
-  text-decoration: none;
+	color: inherit;
+	text-decoration: none;
 }
 
-button {
-  background: none;
-  border: none;
-  cursor: pointer;
+::selection {
+	background: var(--accent);
+	color: var(--bg);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 3px;
+	border-radius: 4px;
 }
 
 /* =========================================================================
-   Base typography
+   Shared pieces
    ========================================================================= */
 
-body {
-  background-color: var(--color-background);
-  color: var(--color-text);
-  font-family: var(--font-body);
-  font-size: 16px;
-  line-height: 1.65;
-  font-weight: 400;
-  -webkit-font-smoothing: antialiased;
+.wrap {
+	width: 100%;
+	max-width: var(--wrap);
+	margin-inline: auto;
+	padding-inline: var(--gutter);
 }
 
-h1,
-h2,
-h3,
-h4 {
-  font-family: var(--font-heading);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  color: var(--color-text);
+.visually-hidden {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
 }
 
-h1 {
-  font-size: clamp(2.25rem, 1.9rem + 1.6vw, 3.5rem);
-  font-weight: 700;
+.serif {
+	font-family: var(--serif);
+	font-weight: 400;
+	letter-spacing: -0.01em;
 }
 
-h2 {
-  font-size: clamp(1.7rem, 1.5rem + 0.9vw, 2.25rem);
-  font-weight: 600;
+.muted {
+	color: var(--muted);
 }
 
-h3 {
-  font-size: 1.375rem;
-  font-weight: 600;
+.accent {
+	color: var(--accent);
 }
 
-h4 {
-  font-size: 1.125rem;
-  font-weight: 600;
+/* Text links inside prose: underline grows from the left on hover. */
+.link {
+	color: var(--fg);
+	background-image: linear-gradient(var(--accent), var(--accent));
+	background-size: 0% 1px;
+	background-position: 0 100%;
+	background-repeat: no-repeat;
+	transition: background-size 0.3s var(--ease), color 0.2s ease;
 }
 
-p {
-  max-width: 68ch;
+.link:hover {
+	background-size: 100% 1px;
+	color: var(--accent);
 }
 
-small,
-.text-small {
-  font-size: 0.875rem;
+.arrow {
+	display: inline-block;
+	transition: transform 0.2s var(--ease);
 }
 
-/* Mono "instrument label" style: section eyebrows, tags, dates, metrics. */
-.mono,
-.label-mono {
-  font-family: var(--font-mono);
-  font-weight: 400;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
+a:hover > .arrow,
+.link:hover .arrow {
+	transform: translate(2px, -2px);
 }
 
-code,
-pre,
-kbd,
-samp {
-  font-family: var(--font-mono);
+/* Small mono tag, for status and filters. */
+.tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 1px 8px;
+	border: 1px solid var(--line-2);
+	border-radius: 999px;
+	font-size: 11px;
+	line-height: 1.7;
+	color: var(--muted);
+	white-space: nowrap;
+}
+
+.tag .dot {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: currentColor;
+}
+
+kbd {
+	display: inline-block;
+	min-width: 1.6em;
+	padding: 0 5px;
+	border: 1px solid var(--line-2);
+	border-bottom-width: 2px;
+	border-radius: 5px;
+	font-family: var(--mono);
+	font-size: 0.85em;
+	line-height: 1.5;
+	text-align: center;
+	color: var(--fg);
+	background: var(--bg-2);
 }
 
 /* =========================================================================
-   Layout: container + section rhythm
+   Sections: label column on the left, content on the right.
    ========================================================================= */
-
-.container {
-  width: 100%;
-  max-width: var(--container-max-width);
-  margin-inline: auto;
-  padding-inline: var(--container-padding);
-}
 
 .section {
-  padding-block: var(--section-spacing);
+	position: relative;
+	display: grid;
+	/* minmax(0, 1fr): wide content (the GitHub graph) scrolls inside its
+	   own box instead of stretching the page. */
+	grid-template-columns: 170px minmax(0, 1fr);
+	gap: 8px 40px;
+	padding-block: 56px;
 }
 
-@media (max-width: 640px) {
-  .section {
-    padding-block: var(--space-6); /* 64px mobile */
-  }
+/* The divider sits inside the side padding, aligned with the content. */
+.section::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: var(--gutter);
+	right: var(--gutter);
+	height: 1px;
+	background: var(--line);
 }
 
-/* Horizontal scroll container for wide tables/code blocks */
-.scroll-x {
-  overflow-x: auto;
+.section-head {
+	position: relative;
 }
 
-/* =========================================================================
-   LIQUID GLASS MATERIAL SYSTEM + AMBIENT BACKGROUND
-   Groundwork for the visual refactor. Additive only: every token above this
-   section stays untouched, nothing here renames or removes an existing
-   --color-*, --font-*, --space-*, --radius, or --transition-* value.
-   Consumers: .glass panels (dialogs) and .glass.glass-node (diagram nodes),
-   plus the .backdrop ambient background element. See AmbientBackground.astro
-   for the reusable background element built on the tokens below.
-   ========================================================================= */
-
-:root {
-  /* ---- motion tokens (durations) ----
-     Tokens only at this stage: panel open/close, signal pulses and their
-     respawn gap are timing values for later agents to build the actual
-     open/close and pulse animations against. Hover/press/edge tokens below
-     already consume their values directly. */
-  --duration-hover: 150ms;
-  --duration-edge: 180ms;
-  --duration-panel-open: 420ms;
-  --duration-panel-close: 240ms;
-  --duration-press: 80ms;
-  --duration-pulse-min: 1600ms;
-  --duration-pulse-max: 2400ms;
-  --pulse-concurrent-min: 3;
-  --pulse-concurrent-max: 5;
-  --pulse-respawn-gap-min: 300ms;
-  --pulse-respawn-gap-max: 900ms;
-
-  /* ---- motion tokens (easing) ---- */
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
-  --ease-linear: linear;
-
-  /* ---- glass surface recipe ---- */
-  --glass-radius-panel: 20px; /* 2.5x --radius, deliberately softer than panels/cards today */
-  --glass-radius-node: 14px;
-  --glass-blur-panel: 18px;
-  --glass-blur-node: 12px;
-  --glass-saturate: 160%;
-  --glass-bg-panel: linear-gradient(160deg, rgba(27, 35, 43, 0.55), rgba(21, 27, 33, 0.35));
-  --glass-bg-node: rgba(27, 35, 43, 0.35);
-  --glass-border: rgba(233, 230, 223, 0.14);
-  --glass-border-hover: rgba(255, 255, 255, 0.22);
-  --glass-specular-inset: inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  --glass-shadow-outer: 0 24px 48px -12px rgba(0, 0, 0, 0.45);
-
-  /* ---- color-role tints (alpha layers over existing hues, no new brand colors) ----
-     RGB triplets mirror --color-accent (#e08a3c) and --color-accent-alt
-     (#7fa88b) so the glass tint is always derived from the existing palette,
-     never an invented hue. */
-  --glass-tint-amber-rgb: 224, 138, 60;
-  --glass-tint-sage-rgb: 127, 168, 139;
-
-  --node-tint-input: rgba(var(--glass-tint-amber-rgb), 0.1);
-  --node-tint-hidden: rgba(var(--glass-tint-sage-rgb), 0.1);
-  --node-tint-cta: rgba(var(--glass-tint-amber-rgb), 0.18);
-  --node-glow-amber: 0 12px 28px -10px rgba(var(--glass-tint-amber-rgb), 0.25);
-  --node-glow-sage: 0 12px 28px -10px rgba(var(--glass-tint-sage-rgb), 0.25);
-
-  /* Idle/lit edge tokens: idle sits at 8% of body text color, lit edges pick
-     up the amber/sage role color at full opacity. */
-  --edge-idle-opacity: 0.08;
-  --edge-color-amber: var(--color-accent);
-  --edge-color-sage: var(--color-accent-alt);
-
-  /* ---- ambient backdrop ---- */
-  --backdrop-terrain-opacity: 0.5;
+.section.wide {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 22px;
 }
 
-:root[data-theme='light'] {
-  --glass-bg-panel: rgba(255, 255, 255, 0.55);
-  --glass-bg-node: rgba(255, 255, 255, 0.35);
-  --glass-border: rgba(29, 33, 38, 0.1);
-  --glass-border-hover: rgba(29, 33, 38, 0.22);
-  --glass-specular-inset: inset 0 1px 0 rgba(255, 255, 255, 0.6);
-  --glass-shadow-outer: 0 24px 48px -12px rgba(29, 33, 38, 0.18);
-
-  /* Verified light tokens: #b46520 amber, #46704f sage. */
-  --glass-tint-amber-rgb: 180, 101, 32;
-  --glass-tint-sage-rgb: 70, 112, 79;
+.section.wide .section-title {
+	position: static;
+	display: flex;
+	align-items: baseline;
+	gap: 14px;
 }
 
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme='dark']):not([data-theme='light']) {
-    --glass-bg-panel: rgba(255, 255, 255, 0.55);
-    --glass-bg-node: rgba(255, 255, 255, 0.35);
-    --glass-border: rgba(29, 33, 38, 0.1);
-    --glass-border-hover: rgba(29, 33, 38, 0.22);
-    --glass-specular-inset: inset 0 1px 0 rgba(255, 255, 255, 0.6);
-    --glass-shadow-outer: 0 24px 48px -12px rgba(29, 33, 38, 0.18);
-    --glass-tint-amber-rgb: 180, 101, 32;
-    --glass-tint-sage-rgb: 70, 112, 79;
-  }
+.section.wide .section-title .count {
+	margin-top: 0;
 }
 
-/* ---- .glass recipe: shared by panels (dialogs) and nodes ---- */
-.glass {
-  position: relative;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--glass-radius-panel);
-  background: var(--glass-bg-panel);
-  backdrop-filter: blur(var(--glass-blur-panel)) saturate(var(--glass-saturate));
-  -webkit-backdrop-filter: blur(var(--glass-blur-panel)) saturate(var(--glass-saturate));
-  box-shadow: var(--glass-specular-inset), var(--glass-shadow-outer);
+.section-title {
+	position: sticky;
+	top: 28px;
+	font-family: var(--serif);
+	font-size: 30px;
+	font-style: italic;
+	font-weight: 400;
+	line-height: 1.1;
+	letter-spacing: -0.01em;
+	color: var(--fg);
 }
 
-/* Nodes: lighter dose (more of the backdrop reads through), smaller radius,
-   lift + colored under-glow on hover/focus, a real press on :active. */
-.glass.glass-node {
-  border-radius: var(--glass-radius-node);
-  background: var(--glass-bg-node);
-  backdrop-filter: blur(var(--glass-blur-node)) saturate(var(--glass-saturate));
-  -webkit-backdrop-filter: blur(var(--glass-blur-node)) saturate(var(--glass-saturate));
-  overflow: visible;
-  transition:
-    transform var(--duration-hover) var(--ease-spring),
-    border-color var(--duration-hover) var(--ease-standard),
-    box-shadow var(--duration-hover) var(--ease-standard);
+.section-title .count {
+	display: block;
+	margin-top: 8px;
+	font-family: var(--mono);
+	font-size: 11px;
+	font-style: normal;
+	letter-spacing: 0.02em;
+	color: var(--faint);
 }
 
-.glass.glass-node:hover,
-.glass.glass-node:focus-visible {
-  transform: translateY(-3px) scale(1.02);
-  border-color: var(--glass-border-hover);
-  box-shadow: var(--glass-specular-inset), var(--glass-shadow-outer), var(--node-glow, none);
+.prose p + p {
+	margin-top: 14px;
 }
 
-.glass.glass-node:focus-visible {
-  outline: 2px solid var(--color-accent-small);
-  outline-offset: 2px;
+.prose {
+	color: var(--muted);
 }
 
-.glass.glass-node:active {
-  transform: translateY(-3px) scale(0.98);
-  transition-duration: var(--duration-press);
+.prose strong {
+	color: var(--fg);
+	font-weight: 600;
 }
 
-/* Role tints: input/hidden/output/CTA nodes, matching how --color-accent-alt
-   already colors skill tags today. */
-.glass.glass-node--input {
-  background: linear-gradient(var(--node-tint-input), var(--node-tint-input)), var(--glass-bg-node);
-  --node-glow: var(--node-glow-amber);
-  --node-label-color: var(--color-accent-small);
+@media (max-width: 760px) {
+	.section {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 18px;
+		padding-block: 44px;
+	}
+	.section-title {
+		position: static;
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px;
+	}
+	.section-title .count {
+		margin-top: 0;
+	}
 }
 
-.glass.glass-node--hidden {
-  background: linear-gradient(var(--node-tint-hidden), var(--node-tint-hidden)), var(--glass-bg-node);
-  --node-glow: var(--node-glow-sage);
-  --node-label-color: var(--color-accent-alt);
+/* Reveal on scroll. site.ts sets .reveal-on only once its observer runs,
+   so content never stays hidden when scripts fail. */
+.reveal-on .reveal {
+	opacity: 0;
+	transform: translateY(10px);
+	transition: opacity 0.6s var(--ease), transform 0.6s var(--ease);
 }
 
-.glass.glass-node--output {
-  /* Neutral graphite glass; only the metric text picks up amber. */
-  --node-glow: var(--node-glow-amber);
-  --node-label-color: var(--color-accent-small);
-}
-
-.glass.glass-node--cta {
-  background: linear-gradient(var(--node-tint-cta), var(--node-tint-cta)), var(--glass-bg-node);
-  --node-glow: var(--node-glow-amber);
-  --node-label-color: var(--color-accent-small);
-}
-
-.node-label {
-  color: var(--node-label-color, var(--color-text));
-}
-
-/* Idle/lit edge utility (SVG paths or divs alike). */
-.edge-idle {
-  opacity: var(--edge-idle-opacity);
-  transition: opacity var(--duration-edge) var(--ease-standard);
-}
-
-.edge-lit {
-  opacity: 1;
-  transition: opacity var(--duration-edge) var(--ease-standard);
-}
-
-.edge-lit--amber {
-  stroke: var(--edge-color-amber);
-  color: var(--edge-color-amber);
-}
-
-.edge-lit--sage {
-  stroke: var(--edge-color-sage);
-  color: var(--edge-color-sage);
-}
-
-/* Graceful degrade: exactly today's card style when backdrop-filter is
-   unsupported. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass,
-  .glass.glass-node {
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    box-shadow: none;
-  }
-}
-
-/* =========================================================================
-   Ambient background: quiet topographic terrain
-   Fixed, z-index -1, pure CSS. See AmbientBackground.astro for the markup
-   (the reused hero graticule/contour SVG at reduced opacity — no glow).
-   ========================================================================= */
-
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-/* Brand continuity: the hero graticule/contour SVG, reused at reduced opacity. */
-.backdrop-terrain {
-  position: absolute;
-  inset: 0;
-  opacity: var(--backdrop-terrain-opacity);
-}
-
-/* =========================================================================
-   Reduced motion: liquid glass + ambient background
-   Nothing informational is motion-only. Color/border state changes are kept;
-   the transform lift is dropped so nothing moves.
-   ========================================================================= */
-
-@media (prefers-reduced-motion: reduce) {
-  .glass.glass-node:hover,
-  .glass.glass-node:focus-visible,
-  .glass.glass-node:active {
-    transform: none !important;
-  }
-
-  /* The lift is gone under reduced motion, so the outline ring below is the
-     only remaining focus signal: keep it explicit rather than relying on the
-     low-contrast border/glow shift alone. */
-  .glass.glass-node:focus-visible {
-    outline: 2px solid var(--color-accent-small);
-    outline-offset: 2px;
-  }
-
-  .edge-idle,
-  .edge-lit {
-    transition-duration: 0ms !important;
-  }
+.reveal-on .reveal.in {
+	opacity: 1;
+	transform: none;
 }

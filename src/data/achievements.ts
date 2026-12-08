@@ -1,5 +1,5 @@
-// Certifications and awards: single source of truth, shared by
-// Achievements.astro and the Community & Leadership room station.
+// Certifications and awards: single source of truth for
+// Credentials.astro.
 //
 // Every href is a public verification page confirmed by loading it and
 // checking the recipient/course fields; names match the credential pages
@@ -17,9 +17,13 @@ export interface Certification {
 	/** Small issuer tile (in /public), cropped from the real certificate or
 	 * official logo asset, shown on the credential chip. */
 	logo?: string;
+	/** The real certificate page or badge (in /public), shown on the sliding
+	 *  card. 'doc' = a certificate page, 'badge' = a badge with a clear edge. */
+	image?: { src: string; kind: 'doc' | 'badge' };
 }
 
 export interface Award {
+	/** Empty when the resume gives no year. */
 	year: string;
 	desc: string;
 }
@@ -30,42 +34,54 @@ export const certifications: Certification[] = [
 		org: 'DataCamp',
 		href: 'https://www.datacamp.com/certificate/AEDS0010782540038',
 		badgeImage: '/badges/datacamp-ai-engineer-associate.png',
+		image: { src: '/badges/datacamp-ai-engineer-associate.png', kind: 'badge' },
 	},
 	{
 		name: 'PyTorch Ambassador',
 		org: 'Linux Foundation',
 		href: 'https://www.credly.com/badges/2f16b71f-232b-4cad-aaca-2290267cc48a',
 		logo: '/badges/pytorch.png',
+		image: { src: '/certs/pytorch-ambassador.webp', kind: 'badge' },
 	},
 	{
 		name: 'Disaster Risk Monitoring Using Satellite Imagery',
 		org: 'NVIDIA',
 		href: 'https://learn.nvidia.com/certificates?id=iOmLD1lTQzKjy4wu1GR5Tg',
 		logo: '/badges/nvidia.png',
+		image: { src: '/certs/nvidia-disaster.webp', kind: 'doc' },
 	},
 	{
 		name: 'Generative AI with Diffusion Models',
 		org: 'NVIDIA',
 		href: 'https://learn.nvidia.com/certificates?id=DqYN36mBRW-dOj4lBgK3TQ',
 		logo: '/badges/nvidia.png',
+		image: { src: '/certs/nvidia-diffusion.webp', kind: 'doc' },
 	},
 	{
 		name: 'Getting Started with AI on Jetson Nano',
 		org: 'NVIDIA',
 		href: 'https://learn.nvidia.com/certificates?id=bioz1SUiQk6sFnoOwmtADQ',
 		logo: '/badges/nvidia.png',
+		image: { src: '/certs/nvidia-jetson.webp', kind: 'doc' },
 	},
 	{
 		name: 'Getting Started with Deep Learning',
 		org: 'NVIDIA',
 		href: 'https://learn.nvidia.com/certificates?id=MbpCSpxcRXuisyDfa28RRw',
 		logo: '/badges/nvidia.png',
+		image: { src: '/certs/nvidia-dl.webp', kind: 'doc' },
 	},
 	{
 		name: 'Claude Code 101',
 		org: 'Anthropic',
 		href: 'https://verify.skilljar.com/c/md3i9nuj7id2',
 		logo: '/badges/anthropic.png',
+		image: { src: '/certs/anthropic-claude-code.webp', kind: 'doc' },
+	},
+	{
+		name: 'Inclusive Open Source Community Orientation (LFC102)',
+		org: 'Linux Foundation',
+		image: { src: '/certs/lf-lfc102.webp', kind: 'doc' },
 	},
 	{
 		name: 'Machine Learning with Python',
@@ -77,10 +93,12 @@ export const certifications: Certification[] = [
 		org: 'Duolingo',
 		href: 'https://certs.duolingo.com/9netzm0km9zut59c',
 	},
+	{ name: 'Code in Place, 2026 cohort', org: 'Stanford' },
 	{ name: 'Caterpillar Technician for the World', org: 'Caterpillar' },
 ];
 
 export const awards: Award[] = [
+	{ year: '', desc: "Africa's Top 100 AI Rising Developers" },
 	{ year: '2026', desc: 'Top-10 team, Umurava AI Hackathon, Kigali, Rwanda' },
 	{ year: '2022', desc: '2nd place, Deep Learning IndabaX DRC Hackathon' },
 	{ year: '2019–24', desc: 'Foundation Mapon Scholarship' },

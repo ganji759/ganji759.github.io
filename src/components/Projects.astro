@@ -1,127 +1,734 @@
 ---
-import ProjectCard from './ProjectCard.astro';
-import { projects } from '../data/projects';
+// Projects as folders. Each folder holds the project's cover image like a
+// photo. Hover: the front flap tilts and the photo slides up. Click: the
+// folder opens and the photo grows into a detail dialog (a View Transition
+// where the browser has it, a plain fade where it does not).
+import Section from './Section.astro';
+import { projects, projectKinds, type Project } from '../data/projects';
 
-const featuredProjects = projects.filter((project) => project.featured);
-const standardProjects = projects.filter((project) => !project.featured);
+function status(p: Project): { label: string; tone: 'live' | 'oss' | 'private' } {
+	if (p.links.live) return { label: 'live', tone: 'live' };
+	if (p.repoStatus === 'public') return { label: 'open source', tone: 'oss' };
+	return { label: 'private', tone: 'private' };
+}
+
+const linkRows = (p: Project) =>
+	[
+		p.links.code && { label: 'code', href: p.links.code },
+		p.links.live && { label: 'live', href: p.links.live },
+		p.links.demo && { label: 'demo', href: p.links.demo },
+	].filter(Boolean) as { label: string; href: string }[];
+
+const cover = (p: Project) => `/projects/${p.slug}.webp`;
+const counts = Object.fromEntries(projectKinds.map((k) => [k.id, projects.filter((p) => p.kind.includes(k.id)).length]));
 ---
 
-<section id="projects" class="projects-section section container">
-	<header class="section-header fade-up" style="--stagger: 0">
-		<p class="mono section-eyebrow">04 / PROJECTS</p>
-		<h2>Projects</h2>
-		<p class="section-sub">
-			Systems I designed, built, and deployed. A few are still private or unpublished; those are
-			marked as case studies rather than left as dead links.
-		</p>
-	</header>
-
-	<div class="featured-list">
-		{featuredProjects.map((project, index) => (
-			<ProjectCard project={project} featured index={index + 1} />
-		))}
-	</div>
-
-	<div class="projects-grid">
-		{standardProjects.map((project, index) => (
-			<ProjectCard project={project} index={featuredProjects.length + index + 1} />
-		))}
-	</div>
-</section>
-
-<noscript>
-	<style>
-		#projects .fade-up {
-			opacity: 1 !important;
-			transform: none !important;
+<Section id="projects" title="projects" count={`${projects.length} folders · click one`}>
+	<div class="filters" role="toolbar" aria-label="Filter projects">
+		<button type="button" class="chip" data-filter="all" aria-pressed="true">all <span>{projects.length}</span></button>
+		{
+			projectKinds.map((k) => (
+				<button type="button" class="chip" data-filter={k.id} aria-pressed="false">
+					{k.label} <span>{counts[k.id]}</span>
+				</button>
+			))
 		}
-	</style>
-</noscript>
+	</div>
+
+	<ul role="list" class="folders">
+		{
+			projects.map((p, i) => {
+				const s = status(p);
+				const rows = linkRows(p);
+				return (
+					<li class="item" id={`project-${p.slug}`} data-kind={p.kind.join(' ')}>
+						<button
+							type="button"
+							class="folder"
+							data-open={`dlg-${p.slug}`}
+							aria-haspopup="dialog"
+							aria-label={`Open ${p.title}`}
+							style={`--tilt:${i % 2 ? 1.6 : -1.4}deg`}
+						>
+							<span class="f-back" aria-hidden="true" />
+							<span class="f-sheet" aria-hidden="true" />
+							<span class="f-paper">
+								<img src={cover(p)} alt="" width="1200" height="750" loading="lazy" decoding="async" />
+							</span>
+							<span class="f-front">
+								<span class="f-label">
+									<span class="f-title">{p.title}</span>
+									{p.featured && (
+										<span class="f-star" aria-hidden="true">
+											★
+										</span>
+									)}
+								</span>
+								<span class="f-meta">
+									<span class:list={['f-status', s.tone]}>
+										<span class="dot" aria-hidden="true" />
+										{s.label}
+									</span>
+									{p.metric && (
+										<span class="f-metric">
+											<b>{p.metric.value}</b> {p.metric.label}
+										</span>
+									)}
+								</span>
+							</span>
+						</button>
+						<p class="tagline">{p.tagline}</p>
+						<div class="foot">
+							<span class="stack">{p.tags.slice(0, 4).join(' · ')}</span>
+							<span class="links">
+								{rows.map((l) => (
+									<a class="link" href={l.href} target="_blank" rel="noopener noreferrer">
+										{l.label} <span class="arrow">↗</span>
+									</a>
+								))}
+								{rows.length === 0 && <span class="faint">code on request</span>}
+							</span>
+						</div>
+
+						<dialog class="dlg" id={`dlg-${p.slug}`} aria-labelledby={`dlg-${p.slug}-title`}>
+							<div class:list={['dlg-cover', p.shot && 'is-shot']}>
+								{p.shot ? (
+									<img src={p.shot.src} alt={p.shot.alt} loading="lazy" />
+								) : (
+									<img src={cover(p)} alt={`Cover image for ${p.title}`} width="1200" height="750" loading="lazy" />
+								)}
+							</div>
+							<div class="dlg-body">
+								<div class="dlg-head">
+									<h3 class="dlg-title" id={`dlg-${p.slug}-title`}>
+										{p.title}
+									</h3>
+									<span class:list={['f-status', s.tone]}>
+										<span class="dot" aria-hidden="true" />
+										{s.label}
+									</span>
+								</div>
+								<p class="dlg-tagline">{p.tagline}</p>
+								{p.metric && (
+									<p class="dlg-metric">
+										<b>{p.metric.value}</b> {p.metric.label}
+									</p>
+								)}
+								<ul role="list" class="dlg-bullets">
+									{p.description.map((d) => (
+										<li>{d}</li>
+									))}
+								</ul>
+								<p class="dlg-stack">{p.tags.join(' · ')}</p>
+								{p.attribution && <p class="dlg-attr">{p.attribution}</p>}
+								<div class="dlg-links">
+									{rows.map((l) => (
+										<a class="link" href={l.href} target="_blank" rel="noopener noreferrer">
+											{l.label} <span class="arrow">↗</span>
+										</a>
+									))}
+									{p.badge && rows.length === 0 && <span class="faint">{p.badge.toLowerCase()}</span>}
+								</div>
+							</div>
+							<form method="dialog">
+								<button class="dlg-close" aria-label="Close">
+									<svg viewBox="0 0 24 24" aria-hidden="true">
+										<path d="M6 6l12 12M18 6 6 18" />
+									</svg>
+								</button>
+							</form>
+						</dialog>
+					</li>
+				);
+			})
+		}
+	</ul>
+</Section>
 
 <script>
-	const animatedEls = document.querySelectorAll('#projects .fade-up');
-	const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	import { sound } from '../scripts/sound';
 
-	if (prefersReduced || !('IntersectionObserver' in window)) {
-		animatedEls.forEach((el) => el.classList.add('is-visible'));
-	} else {
-		const observer = new IntersectionObserver(
-			(entries) => {
-				entries.forEach((entry) => {
-					if (entry.isIntersecting) {
-						entry.target.classList.add('is-visible');
-						observer.unobserve(entry.target);
-					}
-				});
-			},
-			{ threshold: 0.15 },
-		);
-		animatedEls.forEach((el) => observer.observe(el));
+	const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+	// Filters.
+	const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('.filters .chip'));
+	const items = Array.from(document.querySelectorAll<HTMLElement>('.folders .item'));
+	for (const chip of chips) {
+		chip.addEventListener('click', () => {
+			const f = chip.dataset.filter ?? 'all';
+			chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+			let n = 0;
+			items.forEach((item) => {
+				const show = f === 'all' || (item.dataset.kind ?? '').split(' ').includes(f);
+				item.hidden = !show;
+				if (show) {
+					item.style.animationDelay = `${Math.min(n++, 8) * 40}ms`;
+					item.classList.remove('pop');
+					void item.offsetWidth;
+					item.classList.add('pop');
+				}
+			});
+		});
+	}
+
+	// Open a folder: flap opens, photo rises, then it grows into the dialog.
+	type VT = { finished: Promise<void> };
+	const startVT = (document as Document & { startViewTransition?: (cb: () => void) => VT }).startViewTransition?.bind(
+		document
+	);
+
+	async function open(folder: HTMLElement, dialog: HTMLDialogElement): Promise<void> {
+		const from = folder.querySelector<HTMLImageElement>('.f-paper img');
+		const to = dialog.querySelector<HTMLImageElement>('.dlg-cover img');
+		sound.click();
+		if (reduce || !from || !to) {
+			dialog.showModal();
+			return;
+		}
+		folder.classList.add('opening');
+		await wait(320);
+		if (startVT) {
+			from.style.viewTransitionName = 'project-cover';
+			const t = startVT(() => {
+				from.style.viewTransitionName = '';
+				to.style.viewTransitionName = 'project-cover';
+				dialog.showModal();
+			});
+			await t.finished.catch(() => {});
+			to.style.viewTransitionName = '';
+		} else {
+			dialog.showModal();
+		}
+		folder.classList.remove('opening');
+	}
+
+	async function close(folder: HTMLElement, dialog: HTMLDialogElement): Promise<void> {
+		const from = dialog.querySelector<HTMLImageElement>('.dlg-cover img');
+		const to = folder.querySelector<HTMLImageElement>('.f-paper img');
+		if (reduce || !startVT || !from || !to) {
+			dialog.close();
+			return;
+		}
+		from.style.viewTransitionName = 'project-cover';
+		const t = startVT(() => {
+			from.style.viewTransitionName = '';
+			to.style.viewTransitionName = 'project-cover';
+			dialog.close();
+		});
+		await t.finished.catch(() => {});
+		to.style.viewTransitionName = '';
+	}
+
+	for (const folder of document.querySelectorAll<HTMLElement>('.folder[data-open]')) {
+		const dialog = document.getElementById(folder.dataset.open ?? '') as HTMLDialogElement | null;
+		if (!dialog) continue;
+		folder.addEventListener('click', () => void open(folder, dialog));
+		// Close: the x button, Escape, or a click on the backdrop.
+		dialog.querySelector('form')?.addEventListener('submit', (e) => {
+			e.preventDefault();
+			void close(folder, dialog);
+		});
+		dialog.addEventListener('cancel', (e) => {
+			e.preventDefault();
+			void close(folder, dialog);
+		});
+		dialog.addEventListener('click', (e) => {
+			if (e.target === dialog) void close(folder, dialog);
+		});
+		dialog.addEventListener('close', () => folder.focus({ preventScroll: true }));
 	}
 </script>
 
 <style>
-	.section-header {
-		max-width: 68ch;
-		margin-bottom: var(--space-5);
+	.filters {
+		display: none;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin-bottom: 22px;
 	}
 
-	.section-eyebrow {
-		margin-bottom: var(--space-2);
+	:global(.js) .filters {
+		display: flex;
 	}
 
-	.section-sub {
-		color: var(--color-text-muted);
-		margin-top: var(--space-2);
+	.chip {
+		padding: 2px 10px;
+		border: 1px solid var(--line-2);
+		border-radius: 999px;
+		font-size: 12px;
+		color: var(--muted);
+		transition:
+			color 0.2s ease,
+			border-color 0.2s ease,
+			background-color 0.2s ease;
 	}
 
-	.featured-list {
+	.chip span {
+		color: var(--faint);
+		margin-left: 2px;
+	}
+
+	.chip:hover {
+		color: var(--fg);
+	}
+
+	.chip[aria-pressed='true'] {
+		border-color: var(--accent);
+		color: var(--fg);
+		background: color-mix(in srgb, var(--accent) 10%, transparent);
+	}
+
+	.chip[aria-pressed='true'] span {
+		color: var(--accent);
+	}
+
+	/* ---------------- grid ---------------- */
+
+	.folders {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 40px 28px;
+	}
+
+	.item.pop {
+		animation: pop 0.4s var(--ease) both;
+	}
+
+	@keyframes pop {
+		from {
+			opacity: 0;
+			transform: translateY(10px) scale(0.98);
+		}
+	}
+
+	/* ---------------- the folder ---------------- */
+
+	/* Light green folders in both themes, with dark green ink on the front. */
+	.folder {
+		--f-back: #a9dcbb;
+		--f-front: #c9ecd5;
+		--f-edge: #e4f6ea;
+		--f-ink: #0f2e1d;
+		--f-ink-2: #36614a;
+		--f-mark: #0f7a42;
+		position: relative;
+		display: block;
+		width: 100%;
+		aspect-ratio: 1.3;
+		perspective: 900px;
+		text-align: left;
+		border-radius: 14px;
+	}
+
+	.f-back {
+		position: absolute;
+		inset: 8% 0 0 0;
+		border-radius: 4px 14px 14px 14px;
+		background: var(--f-back);
+		transition: transform 0.45s var(--ease);
+	}
+
+	/* The tab. */
+	.f-back::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		bottom: 100%;
+		width: 40%;
+		height: 11%;
+		border-radius: 10px 0 0 0;
+		background: var(--f-back);
+		clip-path: polygon(0 0, 80% 0, 100% 100%, 0 100%);
+	}
+
+	/* A blank sheet behind the photo, for depth. */
+	.f-sheet {
+		position: absolute;
+		left: 9%;
+		right: 9%;
+		top: 11%;
+		aspect-ratio: 16 / 10;
+		border-radius: 6px;
+		background: #f3fbf6;
+		transform: rotate(var(--tilt));
+		transition: transform 0.45s var(--ease);
+	}
+
+	.f-paper {
+		position: absolute;
+		left: 6%;
+		right: 6%;
+		top: 14%;
+		aspect-ratio: 16 / 10;
+		overflow: hidden;
+		border-radius: 6px;
+		background: #0f1613;
+		outline: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
+		transform-origin: 50% 100%;
+		transition: transform 0.45s var(--ease);
+	}
+
+	.f-paper img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.f-front {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		height: 40%;
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-3);
-		margin-bottom: var(--space-5);
+		justify-content: flex-end;
+		gap: 6px;
+		padding: 14px 16px;
+		border-radius: 10px 10px 14px 14px;
+		background: var(--f-front);
+		border-top: 1px solid var(--f-edge);
+		transform-origin: 50% 100%;
+		transition: transform 0.45s var(--ease);
 	}
 
-	.projects-grid {
+	.f-label {
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
+		min-width: 0;
+	}
+
+	.f-title {
+		overflow: hidden;
+		font-family: var(--serif);
+		font-size: 25px;
+		font-style: italic;
+		line-height: 1.05;
+		color: var(--f-ink);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.f-star {
+		color: var(--f-mark);
+		font-size: 12px;
+	}
+
+	.f-meta {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		font-size: 11px;
+		color: var(--f-ink-2);
+	}
+
+	.f-status {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		white-space: nowrap;
+	}
+
+	.f-status .dot {
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: currentColor;
+	}
+
+	.f-status.live {
+		color: var(--green);
+	}
+
+	.f-status.oss {
+		color: var(--green-2);
+	}
+
+	.f-status.private {
+		color: var(--faint);
+	}
+
+	.f-metric {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.f-metric b {
+		color: var(--f-mark);
+		font-weight: 700;
+	}
+
+	/* Status colours on the light green front. */
+	.f-front .f-status.live {
+		color: var(--f-mark);
+	}
+
+	.f-front .f-status.oss {
+		color: #1d6a52;
+	}
+
+	.f-front .f-status.private {
+		color: var(--f-ink-2);
+	}
+
+	/* Hover: flap tilts forward, photo slides up, sheet fans out. */
+	@media (hover: hover) {
+		.folder:hover .f-front {
+			transform: rotateX(-22deg);
+		}
+		.folder:hover .f-paper {
+			transform: translateY(-12%) rotate(calc(var(--tilt) * -0.6));
+		}
+		.folder:hover .f-sheet {
+			transform: translateY(-6%) rotate(calc(var(--tilt) * 2.4));
+		}
+	}
+
+	.folder:focus-visible {
+		outline-offset: 6px;
+	}
+
+	.folder:focus-visible .f-front {
+		transform: rotateX(-22deg);
+	}
+
+	.folder:focus-visible .f-paper {
+		transform: translateY(-12%);
+	}
+
+	/* Click: open wide before the dialog takes over. */
+	.folder.opening .f-front {
+		transform: rotateX(-58deg);
+		transition-duration: 0.3s;
+	}
+
+	.folder.opening .f-paper {
+		transform: translateY(-30%) scale(1.05);
+		transition-duration: 0.3s;
+	}
+
+	.folder.opening .f-back {
+		transform: scale(0.98);
+	}
+
+	/* ---------------- under the folder ---------------- */
+
+	.tagline {
+		margin-top: 14px;
+		color: var(--muted);
+		font-size: 13px;
+		line-height: 1.6;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+
+	.foot {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 4px 14px;
+		flex-wrap: wrap;
+		margin-top: 8px;
+		font-size: 12px;
+	}
+
+	.stack {
+		color: var(--faint);
+	}
+
+	.links {
+		display: flex;
+		gap: 12px;
+		white-space: nowrap;
+	}
+
+	.faint {
+		color: var(--faint);
+	}
+
+	/* ---------------- dialog ---------------- */
+
+	.dlg {
+		/* The global reset sets margin: 0; auto puts the dialog back in the middle. */
+		margin: auto;
+		width: min(760px, calc(100vw - 32px));
+		max-height: calc(100vh - 48px);
+		padding: 0;
+		border: 1px solid var(--line-2);
+		border-radius: 14px;
+		background: var(--bg);
+		color: var(--fg);
+		overflow: auto;
+	}
+
+	.dlg::backdrop {
+		background: rgba(5, 7, 9, 0.62);
+	}
+
+	.dlg[open] {
+		animation: dlg-in 0.3s var(--ease);
+	}
+
+	@keyframes dlg-in {
+		from {
+			opacity: 0;
+			transform: translateY(12px);
+		}
+	}
+
+	.dlg-cover {
+		aspect-ratio: 16 / 10;
+		background: #0f1613;
+		border-bottom: 1px solid var(--line-2);
+	}
+
+	.dlg-cover img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	/* A real project image (a plot, a screenshot) is shown whole, on white. */
+	.dlg-cover.is-shot {
+		aspect-ratio: auto;
+		max-height: 62vh;
+		background: #fff;
+	}
+
+	.dlg-cover.is-shot img {
+		max-height: 62vh;
+		object-fit: contain;
+	}
+
+	.dlg-body {
+		padding: 22px 26px 26px;
+	}
+
+	.dlg-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 16px;
+	}
+
+	.dlg-title {
+		font-family: var(--serif);
+		font-size: 34px;
+		font-style: italic;
+		font-weight: 400;
+		line-height: 1.1;
+	}
+
+	.dlg-head .f-status {
+		font-size: 12px;
+	}
+
+	.dlg-tagline {
+		margin-top: 8px;
+		color: var(--muted);
+	}
+
+	.dlg-metric {
+		margin-top: 12px;
+		font-size: 13px;
+		color: var(--muted);
+	}
+
+	.dlg-metric b {
+		color: var(--accent);
+		font-weight: 600;
+	}
+
+	.dlg-bullets {
+		margin-top: 14px;
+		color: var(--muted);
+	}
+
+	.dlg-bullets li {
+		position: relative;
+		padding-left: 16px;
+	}
+
+	.dlg-bullets li + li {
+		margin-top: 6px;
+	}
+
+	.dlg-bullets li::before {
+		content: '›';
+		position: absolute;
+		left: 0;
+		color: var(--accent);
+	}
+
+	.dlg-stack {
+		margin-top: 16px;
+		font-size: 12px;
+		color: var(--faint);
+	}
+
+	.dlg-attr {
+		margin-top: 6px;
+		font-size: 12px;
+		color: var(--faint);
+	}
+
+	.dlg-links {
+		display: flex;
+		gap: 16px;
+		margin-top: 16px;
+		font-size: 13px;
+	}
+
+	.dlg-close {
+		position: absolute;
+		top: 12px;
+		right: 12px;
 		display: grid;
-		grid-template-columns: 1fr;
-		gap: var(--space-3);
-		align-items: stretch;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		border: 1px solid var(--line-2);
+		border-radius: 10px;
+		background: var(--bg);
+		color: var(--fg);
+		transition: transform 0.2s var(--ease);
 	}
 
-	@media (min-width: 640px) {
-		.projects-grid {
-			grid-template-columns: repeat(2, 1fr);
+	.dlg-close:hover {
+		transform: rotate(90deg);
+	}
+
+	.dlg-close svg {
+		width: 16px;
+		height: 16px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.8;
+		stroke-linecap: round;
+	}
+
+	@media (max-width: 640px) {
+		.folders {
+			grid-template-columns: 1fr;
+		}
+		.dlg-body {
+			padding: 18px 18px 22px;
+		}
+		.dlg-title {
+			font-size: 28px;
 		}
 	}
+</style>
 
-	@media (min-width: 1024px) {
-		.projects-grid {
-			grid-template-columns: repeat(3, 1fr);
-		}
-	}
-
-	/* Scroll-triggered reveal, same recipe as every other section (see also
-	   ProjectCard.astro, which defines the same rules for its own root). */
-	.fade-up {
-		opacity: 0;
-		transform: translateY(18px) scale(0.97);
-		transition:
-			opacity var(--duration-panel-open) var(--ease-spring),
-			transform var(--duration-panel-open) var(--ease-spring);
-		transition-delay: calc(var(--stagger, 0) * 70ms);
-	}
-
-	.fade-up.is-visible {
-		opacity: 1;
-		transform: none;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.fade-up {
-			transition: opacity 150ms var(--ease-standard);
-			transition-delay: 0ms;
-			transform: none;
-		}
+<style is:global>
+	::view-transition-group(project-cover) {
+		animation-duration: 0.42s;
+		animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
 	}
 </style>

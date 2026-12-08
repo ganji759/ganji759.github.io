@@ -1,0 +1,87 @@
+---
+import Section from './Section.astro';
+import Timeline from './Timeline.astro';
+import { community, talks } from '../data/profile';
+---
+
+<Section id="community" title="community" count="the work beside the work">
+	<p class="intro">
+		I organize events and teach CAD and Python to engineers who are usually simulating the same systems I used to
+		repair. The community work runs alongside the AI work, not instead of it.
+	</p>
+	<p class="label">talks</p>
+	<ul role="list" class="talks">
+		{
+			talks.map((t) => (
+				<li>
+					<span class="t-date">{t.date.toLowerCase()}</span>
+					<span class="t-main">
+						<span class="t-title">"{t.title}"</span>
+						<span class="t-event">
+							{t.event}
+							{t.href && (
+								<>
+									{' · '}
+									<a class="link" href={t.href} target="_blank" rel="noopener noreferrer">
+										{t.hrefLabel ?? 'link'} <span class="arrow">↗</span>
+									</a>
+								</>
+							)}
+						</span>
+					</span>
+				</li>
+			))
+		}
+	</ul>
+	<p class="label">organizing</p>
+	<Timeline items={community} open={0} />
+</Section>
+
+<style>
+	.intro {
+		margin-bottom: 18px;
+		color: var(--muted);
+	}
+
+	.label {
+		margin-bottom: 10px;
+		font-size: 12px;
+		color: var(--faint);
+	}
+
+	.talks {
+		margin-bottom: 26px;
+	}
+
+	.talks li {
+		display: grid;
+		grid-template-columns: 9ch minmax(0, 1fr);
+		gap: 12px;
+	}
+
+	.talks li + li {
+		margin-top: 10px;
+	}
+
+	.t-date {
+		font-size: 12px;
+		color: var(--faint);
+		padding-top: 3px;
+	}
+
+	.t-title {
+		display: block;
+		font-family: var(--serif);
+		font-size: 21px;
+		font-style: italic;
+		line-height: 1.25;
+		color: var(--fg);
+	}
+
+	.t-event {
+		display: block;
+		margin-top: 4px;
+		font-size: 12px;
+		color: var(--muted);
+	}
+</style>
