@@ -1,0 +1,109 @@
+---
+// Developer program memberships: one row each, with a small logo and a link
+// to the program page. The tile is 80 x 60 px because the logo rules set a
+// minimum size (NVIDIA: 38 px high, Arm: 12 mm wide) and clear space.
+import { memberships } from '../data/profile';
+---
+
+<ul role="list" class="members">
+	{
+		memberships.map((m) => (
+			<li>
+				<a class="row" href={m.href} target="_blank" rel="noopener noreferrer">
+					<img
+						class="logo"
+						src={m.logo.src}
+						alt={m.logo.alt}
+						style={`background:${m.logo.bg}`}
+						width="80"
+						height="60"
+						loading="lazy"
+						decoding="async"
+					/>
+					<span class="main">
+						<span class="name">
+							{m.name} <span class="arrow">↗</span>
+						</span>
+						{m.note && <span class="note">{m.note}</span>}
+					</span>
+					<span class="meta">{m.meta}</span>
+				</a>
+			</li>
+		))
+	}
+</ul>
+
+<style>
+	.row {
+		display: grid;
+		grid-template-columns: 80px minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 4px 16px;
+		padding: 10px 0;
+	}
+
+	li + li {
+		border-top: 1px dashed var(--line);
+	}
+
+	.logo {
+		box-sizing: content-box;
+		border: 1px solid var(--line-2);
+		border-radius: 8px;
+	}
+
+	.name {
+		display: block;
+		font-size: 13px;
+		line-height: 1.5;
+		color: var(--fg);
+		transition: color 0.2s ease;
+	}
+
+	.arrow {
+		color: var(--faint);
+	}
+
+	.row:hover .name,
+	.row:focus-visible .name,
+	.row:hover .arrow {
+		color: var(--accent);
+	}
+
+	.row:hover .arrow {
+		transform: translate(2px, -2px);
+	}
+
+	.note {
+		display: block;
+		margin-top: 2px;
+		font-size: 12px;
+		line-height: 1.6;
+		color: var(--muted);
+	}
+
+	.meta {
+		font-size: var(--fs-xs);
+		color: var(--faint);
+		white-space: nowrap;
+	}
+
+	@media (max-width: 520px) {
+		.row {
+			grid-template-columns: 80px minmax(0, 1fr);
+		}
+
+		.logo {
+			grid-row: 1 / 3;
+		}
+
+		.main {
+			align-self: end;
+		}
+
+		.meta {
+			grid-column: 2;
+			align-self: start;
+		}
+	}
+</style>

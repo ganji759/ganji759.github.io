@@ -1,6 +1,7 @@
 // Profile content: one source of truth for the page sections and the
 // terminal commands. Ground truth: the resume (Resume_Pacifique_Mugisho.pdf,
-// Dec 2026). Do not add claims that are not written there.
+// Dec 2026). Do not add claims that are not written there. The memberships
+// are the one exception: their proof is the member pages and emails.
 
 export const person = {
 	name: 'Pacifique Mugisho',
@@ -181,6 +182,43 @@ export const community: TimelineEntry[] = [
 			'Co-led a solar cooker build, running CFD in COMSOL to check thermal performance before we cut any metal.',
 			"Trained 20+ club members in AutoCAD and SolidWorks, raising the team's baseline CAD competency.",
 		],
+	},
+];
+
+/** Developer programs: membership only, not a job or a certificate. */
+export interface Membership {
+	name: string;
+	meta: string;
+	/** Real work with the same technology. */
+	note?: string;
+	/** Public page of the program. */
+	href: string;
+	/** Official logo file from nvidia.com or arm.com. `bg` is the tile. */
+	logo: { src: string; alt: string; bg: string };
+}
+
+const nvidiaLogo = { src: '/memberships/nvidia.svg', alt: 'NVIDIA logo', bg: '#fff' };
+const armLogo = { src: '/memberships/arm.svg', alt: 'Arm logo', bg: '#080225' };
+
+export const memberships: Membership[] = [
+	{
+		name: 'NVIDIA Developer Program',
+		meta: 'member since Apr 2025',
+		href: 'https://developer.nvidia.com/developer-program',
+		logo: nvidiaLogo,
+	},
+	{
+		name: 'NVIDIA 6G Developer Program',
+		meta: 'member since Dec 2026',
+		href: 'https://developer.nvidia.com/6g-program',
+		logo: nvidiaLogo,
+	},
+	{
+		name: 'Arm Developer Program',
+		meta: 'member',
+		note: 'I ran Llama 3.2 1B on an Arm64 Android phone with ExecuTorch and XNNPACK.',
+		href: 'https://developer.arm.com/arm-developer-program',
+		logo: armLogo,
 	},
 ];
 

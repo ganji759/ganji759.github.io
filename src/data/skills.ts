@@ -27,7 +27,7 @@ export const primarySkillGroups: SkillGroup[] = [
 	},
 	{
 		label: 'Edge AI',
-		tags: ['ExecuTorch', 'TensorRT', 'OpenVINO', 'Qualcomm', 'Quantization', 'Pruning', 'On-device inference'],
+		tags: ['ExecuTorch', 'TensorRT', 'OpenVINO', 'Qualcomm', 'Arm', 'Quantization', 'Pruning', 'On-device inference'],
 	},
 	{
 		label: 'MLOps & cloud',

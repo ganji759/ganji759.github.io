@@ -1,6 +1,7 @@
 ---
 import Section from './Section.astro';
 import Timeline from './Timeline.astro';
+import Memberships from './Memberships.astro';
 import { community, talks } from '../data/profile';
 ---
 
@@ -35,6 +36,8 @@ import { community, talks } from '../data/profile';
 	</ul>
 	<p class="label">organizing</p>
 	<Timeline items={community} open={0} />
+	<p class="label members-label">developer programs</p>
+	<Memberships />
 </Section>
 
 <style>
@@ -47,6 +50,10 @@ import { community, talks } from '../data/profile';
 		margin-bottom: 10px;
 		font-size: 12px;
 		color: var(--faint);
+	}
+
+	.members-label {
+		margin-top: 26px;
 	}
 
 	.talks {

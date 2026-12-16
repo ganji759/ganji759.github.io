@@ -2,7 +2,7 @@
 // History (up/down), tab completion, and a handful of commands that read the
 // same data as the page. It only navigates and toggles: nothing here is a game.
 
-import { person, links, experience, research, community, bio, openSource, talks } from '../data/profile';
+import { person, links, experience, research, community, memberships, bio, openSource, talks } from '../data/profile';
 import { projects } from '../data/projects';
 import {
 	ACCENTS,
@@ -41,6 +41,7 @@ const FILES: Record<string, () => Out[]> = {
 	'research.bib': () => research.map((r) => `@article{ ${r.title} (${[r.status, ...r.meta].join(', ')}) }`),
 	'talks.txt': () => talks.map((t) => `${t.date}  "${t.title}", ${t.event}`),
 	'community.txt': () => community.map((c) => `${c.start} → ${c.end}  ${c.role}, ${c.org}`),
+	'memberships.txt': () => memberships.map((m) => `${m.name}, ${m.meta}`),
 	'contact.sh': () => [`#!/bin/sh`, `xdg-open "mailto:${person.email}"`, `# or just type: email`],
 	'.secrets': () => ['the cat ate them.'],
 };
